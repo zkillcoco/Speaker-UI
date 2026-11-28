@@ -647,7 +647,6 @@ function ClosedFeedbackScreen({ kind: e }) {
   );
 }
 var BOOT_VIDEO_URL = `${ASSET_BASE}boot-logo-B0uHSCVV.mp4`,
-  SHUTDOWN_LOGO_URL = `${ASSET_BASE}shutdown-logo-static.png`,
   preloadImage = (e) =>
     new Promise((t, n) => {
       let r = new Image();
@@ -1151,14 +1150,9 @@ function MusicScreenSwitcher({
     />
   );
 }
-function StandbyScreen({ showLogo: e = !1, screenOff: t = !1 }) {
-  // 关机：先显示与开机画面一致的静态 logo（无动画），停留 3 秒后息屏；
-  // 其余 off 状态（如低亮息屏）仍保留原来的待机文字。
-  return e ? (
-    <div className="screen-content boot-logo-screen shutdown-logo-screen" aria-label="关机 Logo">
-      <img className="boot-logo-frame shutdown-logo-frame" src={SHUTDOWN_LOGO_URL} alt="" />
-    </div>
-  ) : t ? (
+function StandbyScreen({ screenOff: t = !1 }) {
+  // 关机 / 首次打开：直接全黑屏，不再停留关机 logo（需求 1128）。
+  return t ? (
     <div className="screen-content screen-off" aria-label="息屏" />
   ) : (
     <div className="screen-content off-screen">
@@ -1866,8 +1860,6 @@ function App() {
     [lyricsUnlocked, setLyricsUnlocked] = useState(!1),
     // Rx-3 已加入的音响组名（随 Rx-2 所选子项变化）
     [rxJoinedGroup, setRxJoinedGroup] = useState(`HighPick Audio`),
-    // 关机：静态 logo 停留 3 秒后息屏（首次打开也演示一次）
-    [shutdownLogo, setShutdownLogo] = useState(!0),
     [Rt, zt] = useState(0),
     [trackIndex, setTrackIndex] = useState(0),
     [Bt, Vt] = useState(42),
@@ -1977,10 +1969,6 @@ function App() {
       },
       [],
     ));
-  // 首次打开也演示「关机静态 logo 停留 3s → 息屏」
-  useEffect(() => {
-    shutdownTimer.current = window.setTimeout(() => setShutdownLogo(!1), 2e3);
-  }, []);
   let En = EQ_MODES[o],
     Dn = te && ie === `connected`,
     On = (m === `bluetooth` && Dn) || (m === `aux` && x),
@@ -2051,8 +2039,7 @@ function App() {
       }, GLOBAL_SETTING_TIMEOUT);
     },
     Nn = () => {
-      (setShutdownLogo(!1),
-        window.clearTimeout(shutdownTimer.current),
+      (window.clearTimeout(shutdownTimer.current),
         t(!0),
         l(!1),
         ce(!1),
@@ -2063,9 +2050,8 @@ function App() {
         resetIdle());
     },
     Pn = () => {
-      (setShutdownLogo(!0),
-        window.clearTimeout(shutdownTimer.current),
-        (shutdownTimer.current = window.setTimeout(() => setShutdownLogo(!1), 2e3)),
+      // 关机：无 logo 停留，直接切全黑屏
+      (window.clearTimeout(shutdownTimer.current),
         t(!1),
         l(!1),
         ce(!1),
@@ -3561,8 +3547,7 @@ function App() {
       r(`home`);
     },
     li = () => {
-      if (!e || n === `off`)
-        return <StandbyScreen showLogo={!e && shutdownLogo} screenOff={!e && !shutdownLogo} />;
+      if (!e || n === `off`) return <StandbyScreen screenOff={!e} />;
       if (n === `boot`) return <BootLogo onComplete={ci} />;
       // 蓝牙关闭反馈改用 BL-4 整图（含「蓝牙已关闭」文案），2s 后由 Rn() 自动返回
       if (n === `bluetooth` && kn === `off`) return <ClosedFeedbackScreen kind="bluetooth" />;
