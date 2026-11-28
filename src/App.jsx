@@ -2762,11 +2762,13 @@ function App() {
               : e === `bluetooth-feedback`
             ? t === CONTROLS.BLUETOOTH && [GESTURES.SHORT, GESTURES.LONG].includes(n)
             : e === `input-source`
-              ? (t === CONTROLS.BLUETOOTH && n === GESTURES.DOUBLE) ||
-                (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.PREVIOUS, CONTROLS.NEXT, CONTROLS.LIGHT, CONTROLS.WHITE_NOISE].includes(t))
+              ? // 蓝牙 / 白噪音·闹钟键在圆盘之外，任何手势都按自身功能放行；
+                // 方向只认灯光=上、Auracast=下（短按），播放=确认；上一首/下一首禁用。
+                [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t) ||
+                (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST].includes(t))
               : e === `eq-overlay`
-                ? (t === CONTROLS.EQ_ALARM && n === GESTURES.SHORT) ||
-                  (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.PREVIOUS, CONTROLS.NEXT, CONTROLS.LIGHT, CONTROLS.WHITE_NOISE].includes(t))
+                ? [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t) ||
+                  (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST].includes(t))
                 : e === `alarm-view`
                   ? (t === CONTROLS.EQ_ALARM && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)) ||
                       (t === CONTROLS.PLAY && n === GESTURES.LONG) ||
@@ -2787,8 +2789,10 @@ function App() {
                           (t === CONTROLS.LIGHT && [GESTURES.SHORT, GESTURES.LONG].includes(n)) ||
                           (n === GESTURES.SHORT && [CONTROLS.PREVIOUS, CONTROLS.NEXT].includes(t))
                         : e === `auracast-list`
-                          ? (n === GESTURES.SHORT &&
-                              [CONTROLS.PLAY, CONTROLS.PREVIOUS, CONTROLS.NEXT, CONTROLS.LIGHT, CONTROLS.WHITE_NOISE].includes(t)) ||
+                          ? // 灯光=上、Auracast=下（短按）、播放=确认；上一首/下一首禁用；
+                            // Auracast 长按保留「退出音响组」逃生口。
+                            [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t) ||
+                            (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST].includes(t)) ||
                             (t === CONTROLS.AURACAST && n === GESTURES.LONG)
                           : e === `auracast-feedback`
                             ? he === `rx-joined` && t === CONTROLS.AURACAST && [GESTURES.SHORT, GESTURES.LONG].includes(n)
@@ -2981,7 +2985,8 @@ function App() {
           return;
         }
         if (n === `mode-overlay`) {
-          Ar(t === `left` || t === `down` ? -1 : 1);
+          // 上 = 上一个模式，下 = 下一个模式（灯光=上、Auracast=下）
+          Ar(t === `up` || t === `left` ? -1 : 1);
           return;
         }
         if (n === `input-source`) {
@@ -3222,6 +3227,28 @@ function App() {
           if (t === CONTROLS.PLAY) return;
           if (t === CONTROLS.CENTER_SCREEN) return;
         }
+        // 编辑页里：白噪音/闹钟键已是「独立入口」，但身处同一组设置时静默无动作，
+        // 避免自己套自己；Auracast 短按在上方已作「下」，长按/双击在本层屏蔽。
+        if ((n === `alarm` && A === `setting`) || (n === `white-noise` && M === `setting`)) {
+          if (t === CONTROLS.EQ_ALARM || t === CONTROLS.WHITE_NOISE || t === CONTROLS.AURACAST) return;
+        }
+        // Rx-2 组选择：灯光 = 上、Auracast = 下（短按）、播放 = 确认；
+        // 上一首/下一首禁用；Auracast 长按保留「退出音响组」逃生口，双击屏蔽。
+        if (n === `auracast` && he === `rx-list`) {
+          if (i === GESTURES.SHORT) {
+            if (t === CONTROLS.LIGHT) {
+              Mr(-1);
+              return;
+            }
+            if (t === CONTROLS.AURACAST) {
+              Mr(1);
+              return;
+            }
+            if (t === CONTROLS.PREVIOUS || t === CONTROLS.NEXT) return;
+          } else if (t === CONTROLS.AURACAST && i === GESTURES.DOUBLE) {
+            return;
+          }
+        }
         // 切歌：music 页直接切；HM-1-S2（home 播歌态）先唤醒回 HM-2 再切。
         // 两首都从 0 开始播、进度归零，并带一次简易淡入效果。
         // Rx-2 选组页的上一首/下一首是「游标选子项」，不能当切歌处理，交给下方 ri() 分派。
@@ -3263,37 +3290,50 @@ function App() {
           }
         }
         if (n === `input-source`) {
-          if (t === CONTROLS.BLUETOOTH && i === GESTURES.DOUBLE) {
-            Un(1);
-            return;
-          }
+          // 圆盘对位：灯光 = 上、Auracast = 下（短按），播放 = 确认。
+          // 上一首 / 下一首 不是方向键，本层一律禁用（不再借用成上下）。
           if (t === CONTROLS.PLAY && i === GESTURES.SHORT) {
             Vn();
             return;
           }
-          if (i === GESTURES.SHORT && (t === CONTROLS.PREVIOUS || t === CONTROLS.WHITE_NOISE)) {
-            Un(-1);
+          if (i === GESTURES.SHORT) {
+            if (t === CONTROLS.LIGHT) {
+              Un(-1);
+              return;
+            }
+            if (t === CONTROLS.AURACAST) {
+              Un(1);
+              return;
+            }
+            if (t === CONTROLS.PREVIOUS || t === CONTROLS.NEXT) return;
+          } else if (t === CONTROLS.AURACAST) {
+            // 本层 Auracast 短按已作「下」，长按/双击一并屏蔽，避免中途跳去配对
             return;
           }
-          i === GESTURES.SHORT && (t === CONTROLS.NEXT || t === CONTROLS.LIGHT) && Un(1);
-          return;
+          // 蓝牙键、白噪音/闹钟键在圆盘之外：不拦，交给下面按自身功能分发
+          // （后进入的菜单优先：本层按白噪音键直接进白噪音编辑）
         }
         if (n === `mode-overlay`) {
-          if (i !== GESTURES.SHORT) return;
-          if (t === CONTROLS.PLAY) {
-            ti();
+          // 与音源 overlay 同一套圆盘规则：灯光 = 上、Auracast = 下（短按）、
+          // 播放 = 确认；上一首/下一首禁用；蓝牙与白噪音/闹钟键放行到自身功能。
+          if (i === GESTURES.SHORT) {
+            if (t === CONTROLS.PLAY) {
+              ti();
+              return;
+            }
+            if (t === CONTROLS.LIGHT) {
+              Ar(-1);
+              return;
+            }
+            if (t === CONTROLS.AURACAST) {
+              Ar(1);
+              return;
+            }
+            if (t === CONTROLS.PREVIOUS || t === CONTROLS.NEXT) return;
+          } else if (t === CONTROLS.AURACAST) {
+            // 短按已作「下」，长按/双击在本层屏蔽
             return;
           }
-          if (t === CONTROLS.EQ_ALARM) {
-            Gn();
-            return;
-          }
-          if (t === CONTROLS.PREVIOUS || t === CONTROLS.WHITE_NOISE) {
-            Ar(-1);
-            return;
-          }
-          (t === CONTROLS.NEXT || t === CONTROLS.LIGHT) && Ar(1);
-          return;
         }
         if (n === `alarm` && A === `view`) {
           if (t === CONTROLS.PLAY && i === GESTURES.LONG) {
