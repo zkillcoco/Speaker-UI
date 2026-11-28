@@ -284,7 +284,8 @@ var ce = [
     control: CONTROLS.CENTER_SCREEN,
     label: `返回`,
     iconName: `button-return`,
-    gestures: [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG],
+    // 双击已取消：只保留点按（逐级返回 / 播歌态两屏循环）与长按（进屏保表盘）
+    gestures: [GESTURES.SHORT, GESTURES.LONG],
   },
 ].reduce((e, t) => ((e[t.control] = t), e), {});
 function ToneKnob({
@@ -344,7 +345,10 @@ function HardwareButton({
       disabled={n}
       // 白噪音/闹钟键：双击窗口放宽到 500ms，保证「双击 → 直接进闹钟编辑」，
       // 不会先闪一屏白噪音编辑（人手双击通常 300~500ms）。
-      doublePressMs={e.control === CONTROLS.EQ_ALARM ? 500 : void 0}
+      // 返回键：双击已取消，窗口压到 0 —— 连续点按的每一下都独立生效、逐下循环切换。
+      doublePressMs={
+        e.control === CONTROLS.EQ_ALARM ? 500 : e.control === CONTROLS.CENTER_SCREEN ? 0 : void 0
+      }
       gestures={e.gestures}
       iconSrc={r}
       label={e.label}
@@ -3153,43 +3157,26 @@ function App() {
           gesture: i,
         }))
       ) {
-        // 返回键三手势（互换后位于右侧竖排下键，手势定义不变）
+        // 返回键两手势（互换后位于右侧竖排下键，手势定义不变；双击已取消）
         // · 长按：手动进屏保（任意键回「进屏保前那一页」）
-        // · 双击：播歌时在 HM-2（歌词，播歌默认主页）与 HM-1-S2 之间循环
-        // · 点按：不保存直接退出、逐级返回上一级；播歌时最终收敛到 HM-2
+        // · 点按：不保存直接退出、逐级返回上一级；播歌态下「主页」有两屏，
+        //   连续点按即在这两屏之间循环：歌词页(HM-2) ↔ 基础页(HM-1-S2)
         if (t === CONTROLS.CENTER_SCREEN) {
           if (i === GESTURES.LONG) {
             Nr();
             return;
           }
-          if (i === GESTURES.DOUBLE) {
-            if (n === `home`) {
-              if (!canEnterLyrics()) return;
-              // HM-1-S2 → HM-2 只是「换一屏看」，不是重新起播：
-              // 已有播歌会话时保留当前进度与播放/暂停状态，绝不归零。
-              if (musicActive) {
-                r(`music`);
-                return;
-              }
-              (zt(0), Lt(!0), setMusicActive(!0), r(`music`));
-              return;
-            }
+          if (i === GESTURES.SHORT) {
+            // 播歌态两屏循环：只是「换一屏看」，保留进度与播放/暂停状态，不归零、不重播。
             if (n === `music`) {
-              // 回落到主页 1 的播歌映射 HM-1-S2：保持进度与当前播放/暂停状态。
-              // 若歌词页处于暂停，回落主页后歌曲字段仍显示但停滚（由 isPlaying 控制）。
               (setMusicActive(!0), r(`home`));
               return;
             }
-            return;
-          }
-          if (i === GESTURES.SHORT) {
-            // 播歌时说的「主页」= HM-2：HM-1-S2 再按一次返回，收敛回 HM-2
-            // 同为换屏动作：保留歌曲进度，不重新起播。
-            if (n === `home` && It) {
+            if (n === `home` && musicActive) {
               r(`music`);
               return;
             }
-            if (n === `home` || n === `music`) return;
+            if (n === `home`) return;
             // 白噪音：播放 -> 编辑 -> 主页 -> 停止 的逐级返回链
             if (n === `white-noise`) {
               dr();
