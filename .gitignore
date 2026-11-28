@@ -20,3 +20,6 @@ _dbg*.png
 Thumbs.db
 _inspect*.mjs
 _shot.mjs
+_shot_*.png
+_crop_*.png
+_verify_lyrics_*.png
