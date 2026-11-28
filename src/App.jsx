@@ -3136,6 +3136,12 @@ function App() {
           if (i === GESTURES.DOUBLE) {
             if (n === `home`) {
               if (!canEnterLyrics()) return;
+              // HM-1-S2 → HM-2 只是「换一屏看」，不是重新起播：
+              // 已有播歌会话时保留当前进度与播放/暂停状态，绝不归零。
+              if (musicActive) {
+                r(`music`);
+                return;
+              }
               (zt(0), Lt(!0), setMusicActive(!0), r(`music`));
               return;
             }
@@ -3149,8 +3155,9 @@ function App() {
           }
           if (i === GESTURES.SHORT) {
             // 播歌时说的「主页」= HM-2：HM-1-S2 再按一次返回，收敛回 HM-2
+            // 同为换屏动作：保留歌曲进度，不重新起播。
             if (n === `home` && It) {
-              (zt(0), r(`music`));
+              r(`music`);
               return;
             }
             if (n === `home` || n === `music`) return;
