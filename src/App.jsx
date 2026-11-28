@@ -473,13 +473,15 @@ function HardwarePanel({
             </div>,
             <div className="hardware-panel__center-disk" aria-label="圆形播放控制区">
               {[
-                <div className="hardware-panel__light">{ie(CONTROLS.LIGHT)}</div>,
+                // 按真实产品键位排布：圆盘上 = Auracast（三角 logo），圆盘下 = 灯光（太阳 logo）。
+                // 方向语义随之固定：Auracast = 上移、灯光 = 下移。
+                <div className="hardware-panel__auracast">{ie(CONTROLS.AURACAST)}</div>,
                 <div className="hardware-panel__previous">{ie(CONTROLS.PREVIOUS)}</div>,
                 <div className="hardware-panel__play">
                   {ie(CONTROLS.PLAY, <img className="hardware-panel__play-mark" src={iconUrl(`button-play-pause`)} alt="" />)}
                 </div>,
                 <div className="hardware-panel__next">{ie(CONTROLS.NEXT)}</div>,
-                <div className="hardware-panel__return">{ie(CONTROLS.AURACAST)}</div>,
+                <div className="hardware-panel__light">{ie(CONTROLS.LIGHT)}</div>,
               ]}
             </div>,
             <div className="hardware-panel__side hardware-panel__side--right">
@@ -2770,7 +2772,7 @@ function App() {
             ? t === CONTROLS.BLUETOOTH && [GESTURES.SHORT, GESTURES.LONG].includes(n)
             : e === `input-source`
               ? // 蓝牙 / 白噪音·闹钟键在圆盘之外，任何手势都按自身功能放行；
-                // 方向只认灯光=上、Auracast=下（短按），播放=确认；上一首/下一首禁用。
+                // 方向只认 Auracast=上（圆盘上方）、灯光=下（圆盘下方），播放=确认；上一首/下一首禁用。
                 [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t) ||
                 (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST].includes(t))
               : e === `eq-overlay`
@@ -2796,7 +2798,7 @@ function App() {
                           (t === CONTROLS.LIGHT && [GESTURES.SHORT, GESTURES.LONG].includes(n)) ||
                           (n === GESTURES.SHORT && [CONTROLS.PREVIOUS, CONTROLS.NEXT].includes(t))
                         : e === `auracast-list`
-                          ? // 灯光=上、Auracast=下（短按）、播放=确认；上一首/下一首禁用；
+                          ? // Auracast=上、灯光=下（短按）、播放=确认；上一首/下一首禁用；
                             // Auracast 长按保留「退出音响组」逃生口。
                             [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t) ||
                             (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST].includes(t)) ||
@@ -2992,7 +2994,7 @@ function App() {
           return;
         }
         if (n === `mode-overlay`) {
-          // 上 = 上一个模式，下 = 下一个模式（灯光=上、Auracast=下）
+          // 上 = 上一个模式，下 = 下一个模式（Auracast=上、灯光=下）
           Ar(t === `up` || t === `left` ? -1 : 1);
           return;
         }
