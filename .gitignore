@@ -5,17 +5,14 @@ dist/
 # 本地备份 / 需求参考（体积大，不入库）
 _backup/
 _pdf_ref/
-
 # 本地验证脚本与截图
 _test_*.mjs
 _dbg*.mjs
 _verify_*.png
 _dbg*.png
 *.log
-
 # 发布标记文件
 .wbapp_*.genie
-
 .DS_Store
 Thumbs.db
 _inspect*.mjs
@@ -26,7 +23,6 @@ _verify_lyrics_*.png
 _watch_*.png
 _test_online.mjs
 _test_watch*.mjs
-_dbg*.mjs
 _dbg_*.png
 _test_crosskey*.mjs
 _test_online2.mjs
@@ -35,4 +31,8 @@ _test_timing.mjs
 _test_online3.mjs
 _dur.mjs
 _dbg_tws.*
-_panel_*.png\n_smoke_full.png\n_test_keypos*.mjs\n_shot_panel*.mjs\n_test_smoke.mjs\n_panel_*.png\n_shot_panel*.mjs\n
+_panel_*.png
+_smoke_full.png
+_test_keypos*.mjs
+_shot_panel*.mjs
+_test_smoke.mjs
