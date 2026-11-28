@@ -643,7 +643,9 @@ var BOOT_VIDEO_URL = `${ASSET_BASE}boot-logo-B0uHSCVV.mp4`,
   preloadAllImages = () => Promise.allSettled(PRELOAD_IMAGES.map((e) => preloadImage(e))),
   VIDEO_ERROR_TIMEOUT = 1e3,
   VIDEO_END_FALLBACK_TIMEOUT = 1e3,
-  BOOT_MIN_DURATION = 6e3;
+  // 开机「画面 + 灯效」整体压到 4s：视频按 4s 目标做时间缩放播放，4s 未结束也强制收尾
+  BOOT_TARGET_DURATION = 4e3,
+  BOOT_MIN_DURATION = BOOT_TARGET_DURATION;
 function BootLogo({ onComplete: e }) {
   let t = useRef(void 0),
     n = useRef(void 0),
@@ -696,6 +698,11 @@ function BootLogo({ onComplete: e }) {
             muted={!0}
             playsInline={!0}
             preload="auto"
+            onLoadedMetadata={(e) => {
+              // 视频（约 4.96s）按 4s 目标加速播完，保证「画面 + 灯效」整体 4s
+              let v = e.currentTarget;
+              v.playbackRate = v.duration > 0 ? Math.max(1, v.duration / (BOOT_TARGET_DURATION / 1e3)) : 1;
+            }}
             onEnded={() => {
               if (((i.current = !0), a.current)) {
                 s.current();
@@ -1959,7 +1966,7 @@ function App() {
     ));
   // 首次打开也演示「关机静态 logo 停留 3s → 息屏」
   useEffect(() => {
-    shutdownTimer.current = window.setTimeout(() => setShutdownLogo(!1), 3e3);
+    shutdownTimer.current = window.setTimeout(() => setShutdownLogo(!1), 2e3);
   }, []);
   let En = EQ_MODES[o],
     Dn = te && ie === `connected`,
@@ -2045,7 +2052,7 @@ function App() {
     Pn = () => {
       (setShutdownLogo(!0),
         window.clearTimeout(shutdownTimer.current),
-        (shutdownTimer.current = window.setTimeout(() => setShutdownLogo(!1), 3e3)),
+        (shutdownTimer.current = window.setTimeout(() => setShutdownLogo(!1), 2e3)),
         t(!1),
         l(!1),
         ce(!1),
@@ -3209,14 +3216,15 @@ function App() {
           }
         }
         // 环形菜单（闹钟 / 白噪音编辑）：遥控器式就近移动，方向键只移光标、绝不改值。
-        // 上 = 灯光键、下 = Auracast 键、左 = 上一首、右 = 下一首；返回键不再作为下方向键。
+        // 按物理坐标分工：上方 = Auracast 键 = 上，下方 = 灯光键 = 下；
+        // 左 = 上一首、右 = 下一首；返回键不再作为下方向键。
         if (
           i === GESTURES.SHORT &&
           ((n === `alarm` && A === `setting`) || (n === `white-noise` && M === `setting`))
         ) {
           let a =
-            t === CONTROLS.LIGHT ? `up`
-              : t === CONTROLS.AURACAST ? `down`
+            t === CONTROLS.AURACAST ? `up`
+              : t === CONTROLS.LIGHT ? `down`
                 : t === CONTROLS.PREVIOUS ? `left`
                   : t === CONTROLS.NEXT ? `right` : null;
           if (a) {
@@ -3227,20 +3235,30 @@ function App() {
           if (t === CONTROLS.PLAY) return;
           if (t === CONTROLS.CENTER_SCREEN) return;
         }
-        // 编辑页里：白噪音/闹钟键已是「独立入口」，但身处同一组设置时静默无动作，
-        // 避免自己套自己；Auracast 短按在上方已作「下」，长按/双击在本层屏蔽。
+        // 编辑页里：Auracast 短按在上方已作「上」，长按/双击在本层屏蔽。
         if ((n === `alarm` && A === `setting`) || (n === `white-noise` && M === `setting`)) {
-          if (t === CONTROLS.EQ_ALARM || t === CONTROLS.WHITE_NOISE || t === CONTROLS.AURACAST) return;
+          if (t === CONTROLS.AURACAST) return;
         }
-        // Rx-2 组选择：灯光 = 上、Auracast = 下（短按）、播放 = 确认；
+        // 白噪音 / 闹钟键：全局独立入口，后进入的菜单优先。
+        // 已身处其中一个编辑页时，再点按 / 双击即切到另一个编辑（后按后优先）。
+        if (t === CONTROLS.EQ_ALARM || t === CONTROLS.WHITE_NOISE) {
+          if (
+            (n === `white-noise` && M === `setting` && (i === GESTURES.SHORT || i === GESTURES.DOUBLE)) ||
+            (n === `alarm` && A === `setting` && (i === GESTURES.SHORT || i === GESTURES.DOUBLE))
+          ) {
+            (n === `white-noise` ? Xn() : rr());
+            return;
+          }
+        }
+        // Rx-2 组选择：上方 Auracast = 上、下方灯光 = 下（短按）、播放 = 确认；
         // 上一首/下一首禁用；Auracast 长按保留「退出音响组」逃生口，双击屏蔽。
         if (n === `auracast` && he === `rx-list`) {
           if (i === GESTURES.SHORT) {
-            if (t === CONTROLS.LIGHT) {
+            if (t === CONTROLS.AURACAST) {
               Mr(-1);
               return;
             }
-            if (t === CONTROLS.AURACAST) {
+            if (t === CONTROLS.LIGHT) {
               Mr(1);
               return;
             }
@@ -3290,48 +3308,48 @@ function App() {
           }
         }
         if (n === `input-source`) {
-          // 圆盘对位：灯光 = 上、Auracast = 下（短按），播放 = 确认。
+          // 按物理坐标分工：上方 Auracast = 上移、下方灯光 = 下移、播放 = 确认。
           // 上一首 / 下一首 不是方向键，本层一律禁用（不再借用成上下）。
           if (t === CONTROLS.PLAY && i === GESTURES.SHORT) {
             Vn();
             return;
           }
           if (i === GESTURES.SHORT) {
-            if (t === CONTROLS.LIGHT) {
+            if (t === CONTROLS.AURACAST) {
               Un(-1);
               return;
             }
-            if (t === CONTROLS.AURACAST) {
+            if (t === CONTROLS.LIGHT) {
               Un(1);
               return;
             }
             if (t === CONTROLS.PREVIOUS || t === CONTROLS.NEXT) return;
           } else if (t === CONTROLS.AURACAST) {
-            // 本层 Auracast 短按已作「下」，长按/双击一并屏蔽，避免中途跳去配对
+            // 本层 Auracast 短按已作「上」，长按/双击一并屏蔽，避免中途跳去配对
             return;
           }
           // 蓝牙键、白噪音/闹钟键在圆盘之外：不拦，交给下面按自身功能分发
           // （后进入的菜单优先：本层按白噪音键直接进白噪音编辑）
         }
         if (n === `mode-overlay`) {
-          // 与音源 overlay 同一套圆盘规则：灯光 = 上、Auracast = 下（短按）、
+          // 与音源 overlay 同一套规则：上方 Auracast = 上移、下方灯光 = 下移（短按）、
           // 播放 = 确认；上一首/下一首禁用；蓝牙与白噪音/闹钟键放行到自身功能。
           if (i === GESTURES.SHORT) {
             if (t === CONTROLS.PLAY) {
               ti();
               return;
             }
-            if (t === CONTROLS.LIGHT) {
+            if (t === CONTROLS.AURACAST) {
               Ar(-1);
               return;
             }
-            if (t === CONTROLS.AURACAST) {
+            if (t === CONTROLS.LIGHT) {
               Ar(1);
               return;
             }
             if (t === CONTROLS.PREVIOUS || t === CONTROLS.NEXT) return;
           } else if (t === CONTROLS.AURACAST) {
-            // 短按已作「下」，长按/双击在本层屏蔽
+            // 短按已作「上」，长按/双击在本层屏蔽
             return;
           }
         }

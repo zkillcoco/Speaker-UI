@@ -30,3 +30,8 @@ _dbg*.mjs
 _dbg_*.png
 _test_crosskey*.mjs
 _test_online2.mjs
+_test_swap.mjs
+_test_timing.mjs
+_test_online3.mjs
+_dur.mjs
+_dbg_tws.*
