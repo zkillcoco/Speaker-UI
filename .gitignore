@@ -36,3 +36,8 @@ _smoke_full.png
 _test_keypos*.mjs
 _shot_panel*.mjs
 _test_smoke.mjs
+_ss_*.png
+_test_alarm_*.mjs
+_dbg_dblspeed.mjs
+_dbg_locked*.mjs
+_dbg_alarm*.mjs

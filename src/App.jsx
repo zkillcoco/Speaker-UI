@@ -188,6 +188,9 @@ function HardwareIconButton({
   label: i,
   iconSrc: a,
   longPressMs: o = 650,
+  // 双击判定窗口：默认 260ms。白噪音/闹钟键需要更宽松的窗口，
+  // 否则人手双击（间隔常 300~500ms）会被拆成两次短按，先闪一次白噪音编辑。
+  doublePressMs: g,
   value: s,
   children: c,
   onGesture: l,
@@ -204,6 +207,7 @@ function HardwareIconButton({
     { pressHandlers: f, isPressed: p } = usePressGesture({
       disabled: n,
       longPressMs: o,
+      doublePressMs: g,
       onShort: d(GESTURES.SHORT) ? () => u(GESTURES.SHORT) : void 0,
       onDouble: d(GESTURES.DOUBLE) ? () => u(GESTURES.DOUBLE) : void 0,
       onLong: d(GESTURES.LONG) ? () => u(GESTURES.LONG) : void 0,
@@ -338,6 +342,9 @@ function HardwareButton({
       active={t === e.control}
       control={e.control}
       disabled={n}
+      // 白噪音/闹钟键：双击窗口放宽到 500ms，保证「双击 → 直接进闹钟编辑」，
+      // 不会先闪一屏白噪音编辑（人手双击通常 300~500ms）。
+      doublePressMs={e.control === CONTROLS.EQ_ALARM ? 500 : void 0}
       gestures={e.gestures}
       iconSrc={r}
       label={e.label}
