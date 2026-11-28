@@ -18,3 +18,5 @@ _dbg*.png
 
 .DS_Store
 Thumbs.db
+_inspect*.mjs
+_shot.mjs
