@@ -26,3 +26,7 @@ _verify_lyrics_*.png
 _watch_*.png
 _test_online.mjs
 _test_watch*.mjs
+_dbg*.mjs
+_dbg_*.png
+_test_crosskey*.mjs
+_test_online2.mjs
