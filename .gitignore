@@ -41,3 +41,4 @@ _test_alarm_*.mjs
 _dbg_dblspeed.mjs
 _dbg_locked*.mjs
 _dbg_alarm*.mjs
+_shot_ss.mjs
