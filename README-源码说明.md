@@ -34,3 +34,33 @@ npm run build    # 产物输出到 dist/
 4. `npm run build` 后把 `dist/` 整个覆盖到发布目录即可
 
 注意：Node 建议 18+。
+
+## 与 GitHub 同步（源码单一来源）
+
+本目录已经是本地 git 仓库（分支 `main`）。首次接入：
+
+```bash
+git remote add origin https://github.com/<用户名>/<仓库名>.git
+git push -u origin main      # 首次会弹窗要求登录 / 粘贴 Personal Access Token
+```
+
+之后每次改动：
+
+```bash
+git pull --rebase      # 先取线上最新源码
+# ……改 src/App.jsx / src/styles.css……
+npm run build          # 本地自检
+git add -A && git commit -m "说明这次改了什么"
+git push
+```
+
+## 别人怎么预览
+
+GitHub 仓库页面只展示代码，不能直接运行网页。要"点链接就能玩"：
+
+- **GitHub Pages**（免费，但仓库必须 public）：仓库 Settings → Pages → Source 选 `GitHub Actions`，
+  推送后 `.github/workflows/deploy-pages.yml` 会自动构建，地址为
+  `https://<用户名>.github.io/<仓库名>/`。
+  注意工作流里 `VITE_BASE` 已按"项目页子路径"设好；若仓库名是 `<用户名>.github.io`，改成 `/`。
+- **Vercel / Netlify**（免费，支持私有仓库）：导入仓库即可，自动给出 `xxx.vercel.app` 链接。
+- 现有 WorkBuddy 托管链接与此并存，互不影响。
