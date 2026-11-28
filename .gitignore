@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+dist/
+
+# 本地备份 / 需求参考（体积大，不入库）
+_backup/
+_pdf_ref/
+
+# 本地验证脚本与截图
+_test_*.mjs
+_dbg*.mjs
+_verify_*.png
+_dbg*.png
+*.log
+
+# 发布标记文件
+.wbapp_*.genie
+
+.DS_Store
+Thumbs.db

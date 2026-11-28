@@ -1,0 +1,24 @@
+<svg width="62" height="30" viewBox="0 0 62 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="0.799805" y="0.800049" width="60" height="28" rx="14" fill="#363636"/>
+<rect x="0.399805" y="0.400049" width="60.8" height="28.8" rx="14.4" stroke="white" stroke-opacity="0.15" stroke-width="0.8"/>
+<g filter="url(#filter0_d_443_3052)">
+<rect x="4" y="3.80005" width="25.6" height="22" rx="11" fill="#7C7C7C" shape-rendering="crispEdges"/>
+<rect x="3.6" y="3.40005" width="26.4" height="22.8" rx="11.4" stroke="url(#paint0_linear_443_3052)" stroke-width="0.8" shape-rendering="crispEdges"/>
+</g>
+<defs>
+<filter id="filter0_d_443_3052" x="1.2002" y="2" width="31.2002" height="27.6001" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1"/>
+<feGaussianBlur stdDeviation="1"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_443_3052"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_443_3052" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_443_3052" x1="16.8" y1="3.80005" x2="16.8" y2="25.8" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#ECECEC" stop-opacity="0.06"/>
+</linearGradient>
+</defs>
+</svg>
