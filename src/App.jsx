@@ -2266,7 +2266,8 @@ function App() {
         Ln(`alarm`),
         qn(TIMEOUT_CT));
     },
-    Xn = () => {
+    // forceOn：双击闹钟键直达「编辑已开启」态（AL-2），不再先落在关闭灰态页（AL-1）
+    Xn = (forceOn = !1) => {
       e &&
         (window.clearTimeout(Qt.current),
         window.clearTimeout(_n.current),
@@ -2274,7 +2275,7 @@ function App() {
         // 闹钟编辑返回固定回主页，绝不跳到白噪音编辑
         (nn.current = `home`),
         Ge({
-          enabled: ke,
+          enabled: forceOn || ke,
           hour: je,
           minute: Ne,
           repeat: Fe,
@@ -3255,7 +3256,8 @@ function App() {
             (n === `white-noise` && M === `setting` && (i === GESTURES.SHORT || i === GESTURES.DOUBLE)) ||
             (n === `alarm` && A === `setting` && (i === GESTURES.SHORT || i === GESTURES.DOUBLE))
           ) {
-            (n === `white-noise` ? Xn() : rr());
+            // 双击闹钟键（含从白噪音编辑切过来）一律直达 AL-2；点按切回沿用当前开关态
+            (n === `white-noise` ? Xn(i === GESTURES.DOUBLE) : rr());
             return;
           }
         }
@@ -3372,7 +3374,8 @@ function App() {
             return;
           }
           if (t === CONTROLS.EQ_ALARM && i === GESTURES.DOUBLE) {
-            Xn();
+            // 双击直达 AL-2（编辑已开启态）
+            Xn(!0);
             return;
           }
           if (t === CONTROLS.EQ_ALARM && i === GESTURES.LONG) {
@@ -3410,7 +3413,8 @@ function App() {
           return;
         }
         if (t === CONTROLS.EQ_ALARM && i === GESTURES.DOUBLE) {
-          Xn();
+          // 双击直达 AL-2（编辑已开启态），跳过 AL-1 灰态中间页
+          Xn(!0);
           return;
         }
         if (t === CONTROLS.EQ_ALARM && i === GESTURES.LONG) {
