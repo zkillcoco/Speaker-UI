@@ -1922,16 +1922,17 @@ function App() {
       }, 1e3);
       return () => window.clearTimeout(e);
     }, [It, n, M, ct]),
-    // 歌曲进度提升到 App 层：只在「播歌中且停在音乐页」时逐秒推进。
-    // HM-1-S2（home 播歌态）与 HM-2（music）之间回落/切页时进度不重置；
-    // 暂停（It=false）时停表但不归零；切歌由 switchTrack 显式 zt(0) 归零。
+    // 歌曲进度提升到 App 层：只要「正在播放」，不管当前停在哪一页都逐秒推进
+    //（后台播放语义：回主页 / 切到别的页面时歌没停，进度必须继续走，不得冻结或归零）。
+    // 只有两个动作会改变进度位置：暂停（It=false，表停但值保留）、切歌（switchTrack 显式 zt(0)）。
+    // 返回类手势一律不碰进度。
     useEffect(() => {
-      if (!It || n !== `music`) return;
+      if (!It) return;
       let e = window.setInterval(() => {
         zt((v) => (v >= TRACK_DURATION_SEC ? 0 : v + 1));
       }, 1e3);
       return () => window.clearInterval(e);
-    }, [It, n]),
+    }, [It]),
     useEffect(
       () => () => {
         (window.clearTimeout(Qt.current),
@@ -3105,6 +3106,12 @@ function App() {
       // 开机动画（boot）期间锁定全部按键手势，动画结束进入主页后才可操作
       if (n === `boot`) return;
       if (n === `home-watch`) {
+        // 屏保下「任意键」结束屏保，唯独短按电源键例外：
+        // 它保留全局息屏/唤醒语义，不当作退出屏保的按键。
+        if (t === CONTROLS.POWER && i === GESTURES.SHORT) {
+          Fn();
+          return;
+        }
         Pr();
         return;
       }

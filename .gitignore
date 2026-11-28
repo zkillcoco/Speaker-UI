@@ -23,3 +23,6 @@ _shot.mjs
 _shot_*.png
 _crop_*.png
 _verify_lyrics_*.png
+_watch_*.png
+_test_online.mjs
+_test_watch*.mjs
