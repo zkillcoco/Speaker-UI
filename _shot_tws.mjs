@@ -1,0 +1,10 @@
+import { chromium } from "file:///C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright/index.mjs";
+const b = await chromium.launch(); const page = await b.newPage({ viewport:{width:1280,height:900} });
+await page.goto("http://127.0.0.1:5173/",{waitUntil:"load"});
+await page.locator(".screen-off").first().waitFor({timeout:25000});
+await page.locator('[data-control="power"]').click({force:true});
+await page.locator(".home-watch-face").first().waitFor({timeout:25000});
+await page.locator('[data-control="auracast"]').dblclick({force:true}); await page.waitForTimeout(2800);
+await page.locator('[data-control="centerScreen"]').click({force:true}); await page.waitForTimeout(700);
+await page.locator(".home-watch-face").screenshot({path:"_ss_home_tws.png"});
+console.log("ok"); await b.close();

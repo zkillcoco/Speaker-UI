@@ -166,6 +166,7 @@ var ICONS_BASE = `${ASSET_BASE}icons/`,
     backgroundUrl(`b_input-source`),
     backgroundUrl(`b_alarm-closed`),
     backgroundUrl(`b_bluetooth-closed`),
+    backgroundUrl(`b_auracast-closed`),
     iconUrl(`alarm`),
     iconUrl(`alarm-toggle-on`),
     iconUrl(`alarm-toggle-off`),
@@ -635,14 +636,16 @@ function BluetoothScreen({ status: e, theme: t = `a` }) {
     </div>
   );
 }
-// 关闭反馈整图（AL-4 闹钟已关闭 / BL-4 蓝牙已关闭）：960 圆形整图铺满屏幕，
-// 图片本身已含图标与文案，2s 后由外层定时器自动返回主页。
+// 关闭反馈整图（AL-4 闹钟已关闭 / BL-4 蓝牙已关闭 / BL-5 Auracast 功能已关闭）：
+// 960 圆形整图铺满屏幕，图片本身已含图标与文案，2s 后由外层定时器自动返回主页。
 function ClosedFeedbackScreen({ kind: e }) {
   return (
     <div
       className={`screen-content closed-feedback-screen closed-feedback-${e}`}
       style={{ backgroundImage: `url(${backgroundUrl(`b_${e}-closed`)})` }}
-      aria-label={e === `alarm` ? `闹钟已关闭` : `蓝牙已关闭`}
+      aria-label={
+        e === `alarm` ? `闹钟已关闭` : e === `auracast` ? `Auracast 功能已关闭` : `蓝牙已关闭`
+      }
     />
   );
 }
@@ -790,13 +793,17 @@ function HomeWatchScreen({
             <span className="home-date">周五 · 5月22日</span>,
             <div className="home-device-status" aria-label="设备状态">
               {[
-                (s || c) && (
-                  <img
-                    className="home-auracast-status-icon"
-                    src={iconUrl(`auracast`)}
-                    alt="Auracast 已开启"
-                  />
-                ),
+                // Auracast 与 TWS 两个小标互斥，同一时刻只出现一个：
+                // 点按建组（Tx）或长按2s加组（Rx）成功 → Auracast 三角标；
+                // 双击配对（TWS）成功 → TWS 耳机标。TWS 存在时优先显示 TWS 标。
+                !o &&
+                  (s || c) && (
+                    <img
+                      className="home-auracast-status-icon"
+                      src={iconUrl(`auracast`)}
+                      alt="Auracast 已开启"
+                    />
+                  ),
                 o && <img className="home-tws-status-icon" src={iconUrl(`tws`)} alt="TWS 已开启" />,
                 // 音源标识只占一个位置，且只显示「当前音源」这一种（AUX / 蓝牙 / USB 三选一）：
                 // 当前音源为蓝牙 → 蓝牙标；为 AUX → AUX 徽章；未连接的当前音源 → 不显示。
@@ -1881,7 +1888,9 @@ function App() {
     F = useRef(void 0),
     rn = useRef(void 0),
     // 闹钟主页长按清空后的「闹钟已关闭」2s 反馈定时器
-    alarmCloseTimer = useRef(void 0);
+    alarmCloseTimer = useRef(void 0),
+    // Auracast / TWS 长按清空后的「功能已关闭」2s 反馈定时器
+    auracastCloseTimer = useRef(void 0);
   useRef(!1);
   let an = useRef(`home`),
     on = useRef(void 0),
@@ -1966,6 +1975,7 @@ function App() {
           window.clearTimeout(yn.current),
           window.clearTimeout(Sn.current),
           window.clearTimeout(auracastTimer.current),
+          window.clearTimeout(auracastCloseTimer.current),
           window.clearTimeout(shutdownTimer.current));
       },
       [],
@@ -2036,7 +2046,9 @@ function App() {
       window.clearTimeout(auracastTimer.current);
       if (!force && n !== `auracast`) return;
       auracastTimer.current = window.setTimeout(() => {
-        hr();
+        // 超时等同一次返回：已成功（Tx 建组 / Rx 已加入 / TWS 配对）保留小标，
+        // 未成功的搜索中 / 配对中 / 列表才视为放弃回滚。
+        ye || Se || we ? auracastExitKeepState() : hr();
       }, GLOBAL_SETTING_TIMEOUT);
     },
     Nn = () => {
@@ -2604,6 +2616,20 @@ function App() {
         pageRef.current === `auracast` &&
           r(un.current && un.current !== `off` ? un.current : `home`));
     },
+    // 退出 Auracast 页面但保留已成功的连接态（Tx 已建组 / Rx 已加入 / TWS 已配对）：
+    // 回主页后按状态显示 Auracast 三角标或 TWS 耳机标，只有长按 Auracast 才清空。
+    auracastExitKeepState = () => {
+      (window.clearTimeout(dn.current),
+        window.clearTimeout(fn.current),
+        window.clearTimeout(pn.current),
+        window.clearTimeout(mn.current),
+        window.clearTimeout(hn.current),
+        window.clearTimeout(auracastTimer.current),
+        k(`off`),
+        _e(`off`),
+        pageRef.current === `auracast` &&
+          r(un.current && un.current !== `off` ? un.current : `home`));
+    },
     auracastBack = () => {
       // Rx-3（已加入）手动返回 → 回 Rx-2 重新显示选组 overlay，保留已加入态与所选组。
       if (n === `auracast` && he === `rx-joined`) {
@@ -2623,14 +2649,35 @@ function App() {
           r(un.current && un.current !== `off` ? un.current : `home`));
         return;
       }
-      // 其余（搜索中 / 列表 / 配对中 / TX）视为放弃。
+      // 其它「已成功」态（Tx 建组后退出、Rx 已加入后从 RX-2 退出）
+      // 同样保留状态回主页，主页显示 Auracast 小标；未成功的才视为放弃。
+      if (ye || Se || we) {
+        auracastExitKeepState();
+        return;
+      }
+      // 其余（搜索中 / 列表未加入 / 配对中）视为放弃。
       hr();
     },
-    gr = () => {
-      (be(!1), hr());
-    },
-    _r = () => {
-      (Ce(!1), hr());
+    // 长按 Auracast 清空：Tx 建组 / Rx 加组 / TWS 配对 任一成功态都走这里。
+    // 先关掉全部 Auracast 与 TWS 状态，再显示 2s「功能已关闭·请重试」整图反馈，
+    // 2s 后自动回主页；此时主页的 Auracast 三角标与 TWS 耳机标都已消失。
+    auracastClearFeedback = () => {
+      (window.clearTimeout(dn.current),
+        window.clearTimeout(fn.current),
+        window.clearTimeout(pn.current),
+        window.clearTimeout(mn.current),
+        window.clearTimeout(hn.current),
+        window.clearTimeout(auracastTimer.current),
+        window.clearTimeout(auracastCloseTimer.current),
+        k(`off`),
+        _e(`off`),
+        be(!1),
+        Ce(!1),
+        Ee(!1),
+        r(`auracast-closed`));
+      auracastCloseTimer.current = window.setTimeout(() => {
+        r(`home`);
+      }, 2e3);
     },
     vr = () => {
       e &&
@@ -2644,9 +2691,6 @@ function App() {
     },
     yr = () => {
       (setRxJoinedGroup(RX_GROUP_NAMES[De] ?? RX_GROUP_NAMES[0]), Ee(!0), Ce(!1), be(!1), vr());
-    },
-    br = () => {
-      (Ee(!1), hr());
     },
     xr = () => {
       !e ||
@@ -2743,7 +2787,9 @@ function App() {
         ? `boot`
         : n === `alarm-closed`
           ? `closed-feedback`
-          : n === `bluetooth`
+          : n === `auracast-closed`
+            ? `closed-feedback`
+            : n === `bluetooth`
             ? `bluetooth-feedback`
             : n === `input-source`
             ? `input-source`
@@ -3447,16 +3493,10 @@ function App() {
           return;
         }
         if (t === CONTROLS.AURACAST && i === GESTURES.LONG) {
-          if (ye) {
-            gr();
-            return;
-          }
-          if (we) {
-            br();
-            return;
-          }
-          if (Se) {
-            _r();
+          // 任一成功态（TWS 配对成功 / Rx 已加入 / Tx 已建组）长按 = 清空：
+          // 走统一的 2s「功能已关闭」反馈，结束后两种小标都不再显示。
+          if (ye || we || Se) {
+            auracastClearFeedback();
             return;
           }
           if (O !== `off`) {
@@ -3560,6 +3600,7 @@ function App() {
       // 蓝牙关闭反馈改用 BL-4 整图（含「蓝牙已关闭」文案），2s 后由 Rn() 自动返回
       if (n === `bluetooth` && kn === `off`) return <ClosedFeedbackScreen kind="bluetooth" />;
       if (n === `alarm-closed`) return <ClosedFeedbackScreen kind="alarm" />;
+      if (n === `auracast-closed`) return <ClosedFeedbackScreen kind="auracast" />;
       if (n === `bluetooth`) return <BluetoothScreen status={kn} theme={u} />;
       if (n === `input-source`)
         return (

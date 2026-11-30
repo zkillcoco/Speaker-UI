@@ -1798,18 +1798,19 @@ button {
   width: 20px;
   height: 20px;
 }
+/* 音源小标（AUX / USB）：按 HM-1-A 只显示纯文字，不加外框 */
 .home-source-badge {
   color: #fff;
-  border: 1.5px solid #ffffffdb;
-  border-radius: 4px;
+  border: 0;
+  background: none;
   justify-content: center;
   align-items: center;
-  min-width: 34px;
-  height: 21px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
   line-height: 1;
+  white-space: nowrap;
   display: inline-flex;
 }
 .home-time {
