@@ -1,0 +1,17 @@
+import { chromium } from "file:///C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright/index.mjs";
+const b = await chromium.launch(); const page = await b.newPage({ viewport:{width:1280,height:900} });
+await page.goto("http://127.0.0.1:5173/",{waitUntil:"load"});
+await page.locator(".screen-off").first().waitFor({timeout:25000});
+await page.locator('[data-control="power"]').click({force:true});
+await page.locator(".home-watch-face").first().waitFor({timeout:25000});
+await page.locator('[data-control="bluetooth"]').click({force:true}); await page.waitForTimeout(5200);
+await page.locator('[data-control="centerScreen"]').click({force:true}); await page.waitForTimeout(500);
+await page.locator('[data-control="bluetooth"]').dblclick({force:true}); await page.waitForTimeout(700);
+await page.locator('[data-control="light"]').click({force:true}); await page.waitForTimeout(350);
+await page.locator('[data-control="play"]').click({force:true}); await page.waitForTimeout(800);
+await page.locator(".home-watch-face, .screen-shell, .display-screen").first().screenshot({ path: "_ss_slot_aux.png" });
+await page.locator('[data-control="bluetooth"]').dblclick({force:true}); await page.waitForTimeout(700);
+await page.locator('[data-control="auracast"]').click({force:true}); await page.waitForTimeout(350);
+await page.locator('[data-control="play"]').click({force:true}); await page.waitForTimeout(800);
+await page.locator(".home-watch-face").first().screenshot({ path: "_ss_slot_bt.png" });
+await b.close(); console.log("ok");

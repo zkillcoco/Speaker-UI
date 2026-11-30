@@ -798,12 +798,13 @@ function HomeWatchScreen({
                   />
                 ),
                 o && <img className="home-tws-status-icon" src={iconUrl(`tws`)} alt="TWS 已开启" />,
-                // 蓝牙小标由「蓝牙连接态」驱动，与是否播歌无关；开机未连接则无，连上立即出现
-                a && <img src={iconUrl(`bluetooth`)} alt="蓝牙已连接" />,
-                // 非蓝牙音源已连接时显示音源徽章，可与其它角标灵活组合共存
-                r !== `bluetooth` &&
-                  f &&
-                  (u.icon ? (
+                // 音源标识只占一个位置，且只显示「当前音源」这一种（AUX / 蓝牙 / USB 三选一）：
+                // 当前音源为蓝牙 → 蓝牙标；为 AUX → AUX 徽章；未连接的当前音源 → 不显示。
+                // 不再出现「蓝牙连接小标 + AUX 徽章」并列两个音源标识的情况。
+                f &&
+                  (r === `bluetooth` ? (
+                    <img src={iconUrl(`bluetooth`)} alt="蓝牙已连接" />
+                  ) : u.icon ? (
                     <img src={u.icon} alt={u.label} />
                   ) : (
                     <span className="home-source-badge" aria-label={u.label}>
