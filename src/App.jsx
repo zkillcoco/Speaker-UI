@@ -2764,10 +2764,14 @@ function App() {
           ? !1
           : e === `closed-feedback`
             ? !1
-            : t === CONTROLS.CENTER_SCREEN && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)
+            : // 白噪音 / 闹钟 / 蓝牙三键「全局独立」：除开机动画与 2s 关闭反馈整图外，
+              // 任何层都按自身功能执行，后进入的菜单优先（已在该菜单再按＝重新进入/切到另一个菜单）。
+              [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t)
               ? !0
-              : e === `bluetooth-feedback`
-            ? t === CONTROLS.BLUETOOTH && [GESTURES.SHORT, GESTURES.LONG].includes(n)
+              : t === CONTROLS.CENTER_SCREEN && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)
+                ? !0
+                : e === `bluetooth-feedback`
+                  ? t === CONTROLS.BLUETOOTH && [GESTURES.SHORT, GESTURES.LONG].includes(n)
             : e === `input-source`
               ? // 蓝牙 / 白噪音·闹钟键在圆盘之外，任何手势都按自身功能放行；
                 // 方向只认 Auracast=上（圆盘上方）、灯光=下（圆盘下方），播放=确认；上一首/下一首禁用。
