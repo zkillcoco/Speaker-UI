@@ -1,0 +1,12 @@
+import { chromium } from "file:///C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules/playwright/index.mjs";
+const b = await chromium.launch(); const page = await b.newPage({ viewport:{width:1280,height:900} });
+await page.goto("https://speaker-control-demo.app.workbuddy.host/?sharecode=ML5CRY7AFA",{waitUntil:"load"});
+await page.locator(".screen-off").first().waitFor({timeout:25000});
+await page.locator('[data-control="power"]').click({force:true});
+await page.locator(".home-watch-face").first().waitFor({timeout:25000});
+await page.locator('[data-control="bluetooth"]').dblclick({force:true}); await page.waitForTimeout(700);
+await page.locator('[data-control="light"]').click({force:true}); await page.waitForTimeout(350);
+await page.locator('[data-control="play"]').click({force:true}); await page.waitForTimeout(700);
+console.log(await page.evaluate(()=>{const e=document.querySelector(".home-source-badge");const c=getComputedStyle(e);
+ return {text:e.innerText, border:c.borderTopWidth+" "+c.borderTopStyle, bg:c.backgroundColor, radius:c.borderRadius, fs:c.fontSize};}));
+await b.close();

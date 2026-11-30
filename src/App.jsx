@@ -514,10 +514,8 @@ function HardwarePanel({
     </section>
   );
 }
+// 白噪音编辑页的「单字段滚动」：只在当前子项自己的小区域里滚动一次
 function RollingValue({ value: e, options: t, active: n, className: r = `` }) {
-  // 「局部单字段滚动」：只在当前子项自己的小区域里滚动一次，不把整个值域铺开做整体循环滚动。
-  // 旋钮切换到下一铃声时 value 变化、key 重建，由该字段自己重播一次滚动。
-  // 仅视觉示意（预览铃声界面效果），不改真实值，也不触发 TBD 预览音效。
   if (!n) return <span className={r}>{e}</span>;
   return (
     <span className={`rolling-value ${r}`}>
@@ -525,78 +523,192 @@ function RollingValue({ value: e, options: t, active: n, className: r = `` }) {
     </span>
   );
 }
-function AlarmScreen({
-  enabled: e,
-  hour: t,
-  minute: n,
-  repeat: r,
-  sound: i,
-  mode: a = `view`,
-  selectedField: o = `hour`,
-  theme: s = `a`,
-}) {
-  `${String(t).padStart(2, `0`)}${String(n).padStart(2, `0`)}`;
-  let c = a === `setting`,
-    // 编辑页未开启闹钟时整页灰色不可调；只有 on 态才显示光标与铃声轮动
-    f = c && e,
-    l = iconUrl(e ? `alarm-toggle-on` : `alarm-toggle-off`);
+// —— 闹钟画面1（列表）/ 画面2（编辑）共用：标题栏 + 橙色 O 确认键 ——
+// 屏幕上的返回圆圈与橙色 O 只是画面示意，真实操作来自物理面板（返回键 / 播放键）。
+function AlarmHeader({ confirmIcon: e = `bars` }) {
   return (
-    <div
-      className={`alarm-screen ${c ? `alarm-setting-screen` : `alarm-view-screen`} ${c && !e ? `is-locked` : ``}`}
-      style={{
-        backgroundImage: `url(${backgroundUrl(c ? `${s}_alarm-setting` : `${s}_background`)})`,
-      }}
-    >
+    <div className="alarm-head">
       {[
-        <div className="alarm-topline">
-          {[<img src={iconUrl(`alarm`)} alt="" />, <span>{c ? `闹钟编辑` : `闹钟`}</span>]}
-        </div>,
-        <div className="alarm-time">
-          {[
-            <span className={`alarm-time-value ${o === `hour` && f ? `selected` : ``}`}>
-              {String(t).padStart(2, `0`)}
-            </span>,
-            <span className="alarm-time-colon">:</span>,
-            <span className={`alarm-time-value ${o === `minute` && f ? `selected` : ``}`}>
-              {String(n).padStart(2, `0`)}
-            </span>,
-            <img
-              className={`alarm-toggle ${e ? `is-on` : `is-off`} ${f && o === `toggle` ? `selected` : ``}`}
-              src={l}
-              alt=""
-              aria-label={e ? `闹钟已开启` : `闹钟已关闭`}
-            />,
-          ]}
-        </div>,
-        <div className="alarm-options">
-          {[
-            <div className="alarm-option-row">
-              {[
-                <span>重复</span>,
-                // 「重复」区域不做水平轮动，仅静态显示当前值
-                <span className={o === `repeat` && f ? `selected` : ``}>{r}</span>,
-              ]}
-            </div>,
-            <div className="alarm-option-row">
-              {[
-                <span>铃声</span>,
-                <RollingValue
-                  value={i}
-                  options={ALARM_SOUNDS}
-                  active={f && o === `sound`}
-                  className={o === `sound` && f ? `selected` : ``}
-                />,
-              ]}
-            </div>,
-          ]}
-        </div>,
-        <p className="alarm-help">
-          {c ? (e ? `长按播放键确认` : `请先旋转旋钮打开闹钟`) : `按播放键开关 旋转旋钮设置`}
-        </p>,
+        <span className="alarm-head-back" aria-hidden="true">
+          <svg viewBox="0 0 56 56">
+            {[
+              <circle cx="28" cy="28" r="27" fill="none" stroke="#5f5f5f" strokeWidth="1.6" />,
+              <path
+                d="M19 25.5h11.5a7.5 7.5 0 0 1 0 15H25"
+                fill="none"
+                stroke="#fff"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+              />,
+              <path
+                d="M23.5 19.5 17.5 25.5l6 6"
+                fill="none"
+                stroke="#fff"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />,
+            ]}
+          </svg>
+        </span>,
+        <h1 className="alarm-head-title">闹钟编辑</h1>,
+        <span className="alarm-head-confirm" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            {[
+              <circle cx="32" cy="32" r="32" fill="#ff8a2b" />,
+              <circle cx="32" cy="32" r="17.5" fill="none" stroke="#fff" strokeWidth="3.2" />,
+              e === `check` ? (
+                <path
+                  d="M25 32.6l4.7 4.7 9.3-9.6"
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : (
+                <g fill="#fff">
+                  <rect x="26" y="27.2" width="12" height="3.2" rx="1.6" />
+                  <rect x="26" y="34" width="12" height="3.2" rx="1.6" />
+                </g>
+              ),
+            ]}
+          </svg>
+        </span>,
       ]}
     </div>
   );
 }
+function alarmPad(e) {
+  return String(e).padStart(2, `0`);
+}
+// —— 画面1：闹钟列表（固定 3 条，光标灰色底色，上下循环）——
+function AlarmListScreen({ alarms: e, cursor: t }) {
+  return (
+    <div className="alarm-list-screen" aria-label="闹钟列表">
+      <AlarmHeader />
+      <div className="alarm-rows">
+        {e.map((a, i) => (
+          <div
+            key={i}
+            className={`alarm-row ${i === t ? `is-cursor` : ``} ${a.enabled ? `is-on` : `is-off`}`}
+            aria-label={`${a.enabled ? `已开启` : `已关闭`} ${a.hour}:${alarmPad(a.minute)} ${a.repeat}`}
+          >
+            {[
+              <span className="alarm-row-text">
+                {[
+                  <span className="alarm-row-time">
+                    {a.hour}:{alarmPad(a.minute)}
+                  </span>,
+                  <span className="alarm-row-repeat">{a.repeat}</span>,
+                ]}
+              </span>,
+              <span className={`alarm-switch ${a.enabled ? `is-on` : `is-off`}`} aria-hidden="true">
+                <i />
+              </span>,
+            ]}
+          </div>
+        ))}
+      </div>
+      <div className="alarm-clock">16:00</div>
+    </div>
+  );
+}
+// —— 画面2：闹钟编辑（小时 → 分钟 → 重复 → 铃声；铃声环节表冠调音量）——
+function AlarmEditScreen({ value: e, field: t, volume: n }) {
+  let hourPrev = (e.hour + 23) % 24,
+    hourNext = (e.hour + 1) % 24,
+    minutePrev = (e.minute + 55) % 60,
+    minuteNext = (e.minute + 5) % 60;
+  return (
+    <div className="alarm-edit-screen" aria-label="闹钟编辑">
+      <AlarmHeader confirmIcon="check" />
+      <div className="alarm-time-block">
+        {[
+          <div className={`alarm-wheel is-hour ${t === `hour` ? `is-focus` : ``}`}>
+            {[
+              <span className="alarm-wheel-arrow is-prev">{`◀`}</span>,
+              <span className="alarm-wheel-num is-prev">{alarmPad(hourPrev)}</span>,
+              <span className="alarm-wheel-num is-cur">
+                {alarmPad(e.hour)}
+                <em>时</em>
+              </span>,
+              <span className="alarm-wheel-num is-next">{alarmPad(hourNext)}</span>,
+              <span className="alarm-wheel-arrow is-next">{`▶`}</span>,
+            ]}
+          </div>,
+          <div className={`alarm-wheel is-minute ${t === `minute` ? `is-focus` : ``}`}>
+            {[
+              <span className="alarm-wheel-arrow is-prev">{`◀`}</span>,
+              <span className="alarm-wheel-num is-prev">{alarmPad(minutePrev)}</span>,
+              <span className="alarm-wheel-num is-cur">
+                {alarmPad(e.minute)}
+                <em>分</em>
+              </span>,
+              <span className="alarm-wheel-num is-next">{alarmPad(minuteNext)}</span>,
+              <span className="alarm-wheel-arrow is-next">{`▶`}</span>,
+            ]}
+          </div>,
+        ]}
+      </div>
+      <div className="alarm-card">
+        {[
+          <div className={`alarm-card-row ${t === `repeat` ? `is-focus` : ``}`}>
+            {[
+              <span className="alarm-card-label">重复</span>,
+              <span className="alarm-card-value">
+                {[e.repeat, <i className="alarm-caret" />]}
+              </span>,
+            ]}
+          </div>,
+          <div className="alarm-card-divider" />,
+          <div className={`alarm-card-row ${t === `sound` ? `is-focus` : ``}`}>
+            {[
+              <span className="alarm-card-label">铃声</span>,
+              <span className="alarm-card-value">
+                {[e.sound, <i className="alarm-caret" />]}
+              </span>,
+            ]}
+          </div>,
+          <div className={`alarm-volume ${t === `sound` ? `is-focus` : ``}`}>
+            {[
+              <svg className="alarm-volume-icon is-quiet" viewBox="0 0 24 24" aria-hidden="true">
+                {[
+                  <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="#fff" />,
+                  <path
+                    d="M15.5 9.5a3.6 3.6 0 0 1 0 5"
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />,
+                ]}
+              </svg>,
+              <span className="alarm-volume-track">
+                <span className="alarm-volume-fill" style={{ width: `${n}%` }} />
+                <span className="alarm-volume-knob" style={{ left: `${n}%` }} />
+              </span>,
+              <svg className="alarm-volume-icon is-loud" viewBox="0 0 24 24" aria-hidden="true">
+                {[
+                  <path d="M3 9.5h3.2L11 5.5v13L6.2 14.5H3z" fill="#fff" />,
+                  <path
+                    d="M14.5 9a4.4 4.4 0 0 1 0 6M17.5 6.4a8 8 0 0 1 0 11.2"
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />,
+                ]}
+              </svg>,
+            ]}
+          </div>,
+        ]}
+      </div>
+      <div className="alarm-clock">16:00</div>
+    </div>
+  );
+}
+
 var BLUETOOTH_STATUS_COPY = {
   pairing: {
     title: `蓝牙连接中`,
@@ -1751,8 +1863,8 @@ var HOME_CARDS = [
       icon: iconUrl(`eq-night`),
     },
   ],
-  ALARM_FIELDS = [`toggle`, `hour`, `minute`, `repeat`, `sound`],
-  ALARM_FIELD_POSITIONS = { hour: 1, minute: 2, toggle: 3, repeat: 6, sound: 9 },
+  // 画面2 编辑顺序：小时 → 分钟 → 重复 → 铃声（铃声环节表冠调音量）
+  ALARM_FIELDS = [`hour`, `minute`, `repeat`, `sound`],
   ALARM_SETTING_TIMEOUT = 6e4,
   REPEAT_OPTIONS = [`工作日`, `每天`, `周末`, `单次`],
   ALARM_SOUNDS = [`山间鸟鸣`, `海浪`, `晨钟`, `白噪声`],
@@ -1832,11 +1944,31 @@ function App() {
     [Se, Ce] = useState(!1),
     [we, Ee] = useState(!1),
     [De, Oe] = useState(0),
-    [ke, Ae] = useState(!1),
-    [je, Me] = useState(7),
-    [Ne, Pe] = useState(30),
-    [Fe, Ie] = useState(`工作日`),
-    [Le, Re] = useState(`山间鸟鸣`),
+    // 闹钟：固定 3 条列表（画面1）；alarmCursor 为光标行；We 为画面2 的编辑草稿
+    [alarms, setAlarms] = useState(() => [
+      {
+        enabled: !0,
+        hour: 13,
+        minute: 30,
+        repeat: `每天`,
+        sound: `山间鸟鸣`,
+      },
+      {
+        enabled: !1,
+        hour: 7,
+        minute: 30,
+        repeat: `工作日`,
+        sound: `山间鸟鸣`,
+      },
+      {
+        enabled: !0,
+        hour: 18,
+        minute: 0,
+        repeat: `工作日`,
+        sound: `山间鸟鸣`,
+      },
+    ]),
+    [alarmCursor, setAlarmCursor] = useState(0),
     [A, Ue] = useState(`view`),
     [We, Ge] = useState({
       enabled: !1,
@@ -1846,6 +1978,8 @@ function App() {
       sound: `山间鸟鸣`,
     }),
     [Ke, qe] = useState(`hour`),
+    // 画面2「铃声预览」环节旋转表冠调音量：显示 2s「设置音量」浮层
+    [alarmVolumeShown, setAlarmVolumeShown] = useState(!1),
     [Je, Xe] = useState(0),
     [Ze, Qe] = useState(30),
     [$e, j] = useState(`默认`),
@@ -1890,7 +2024,9 @@ function App() {
     // 闹钟主页长按清空后的「闹钟已关闭」2s 反馈定时器
     alarmCloseTimer = useRef(void 0),
     // Auracast / TWS 长按清空后的「功能已关闭」2s 反馈定时器
-    auracastCloseTimer = useRef(void 0);
+    auracastCloseTimer = useRef(void 0),
+    // 画面2 铃声环节调音量时「设置音量」浮层的 2s 收起定时器
+    alarmVolTimer = useRef(void 0);
   useRef(!1);
   let an = useRef(`home`),
     on = useRef(void 0),
@@ -2012,7 +2148,7 @@ function App() {
         modeIndex: o,
         activeMode: En,
         screenTheme: u,
-        alarmEnabled: ke,
+        alarmEnabled: alarms.some((item) => item.enabled),
         isBluetoothConnected: Dn,
         twsEnabled: ye,
         auracastTxEnabled: Se,
@@ -2023,10 +2159,11 @@ function App() {
         trackActive: musicActive,
         trackTitle: (TRACKS[trackIndex] ?? TRACKS[0]).title,
         volume: Bt,
-        alarmHour: je,
-        alarmMinute: Ne,
+        // 主页只显示「最近一条已开启」的闹钟时间
+        alarmHour: (alarms.find((item) => item.enabled) ?? alarms[0]).hour,
+        alarmMinute: (alarms.find((item) => item.enabled) ?? alarms[0]).minute,
       }),
-      [En, ke, je, Ne, we, Se, i, m, x, Dn, It, musicActive, o, u, ye, Bt, trackIndex],
+      [En, alarms, we, Se, i, m, x, Dn, It, musicActive, o, u, ye, Bt, trackIndex],
     ),
     // 120s 全局无操作 → 屏保；任意按键/旋钮重置，与 60s 页面计时并行独立。
     resetIdle = () => {
@@ -2272,20 +2409,20 @@ function App() {
         Ln(`alarm`),
         qn(TIMEOUT_CT));
     },
-    // forceOn：双击闹钟键直达「编辑已开启」态（AL-2），不再先落在关闭灰态页（AL-1）
+    // 进入画面2：编辑「列表光标所在」的那条闹钟。
+    // forceOn：双击闹钟键直达编辑页，草稿直接按开启态进入。
     Xn = (forceOn = !1) => {
+      let current = alarms[alarmCursor] ?? alarms[0];
       e &&
         (window.clearTimeout(Qt.current),
+        window.clearTimeout(F.current),
         window.clearTimeout(_n.current),
         P(!1),
         // 闹钟编辑返回固定回主页，绝不跳到白噪音编辑
         (nn.current = `home`),
         Ge({
-          enabled: forceOn || ke,
-          hour: je,
-          minute: Ne,
-          repeat: Fe,
-          sound: Le,
+          ...current,
+          enabled: forceOn || current.enabled,
         }),
         qe(`hour`),
         Ue(`setting`),
@@ -2297,82 +2434,80 @@ function App() {
         Jn();
         return;
       }
-      if (n === `home` && ke) {
-        Ae(!1);
+      if (n === `home` && alarms.some((item) => item.enabled)) {
+        setAlarms((list) => list.map((item) => ({ ...item, enabled: !1 })));
         return;
       }
       Xn();
     },
-    // 长按闹钟键「清空/关闭」闹钟：先关闹钟，显示 2s「闹钟已关闭」整图反馈，
-    // 2s 后自动清除并返回主页；与蓝牙长按关闭的反馈节奏一致。
+    // 长按闹钟键「清空/关闭」闹钟：列表里所有闹钟一并关闭，显示 2s「闹钟已关闭」
+    // 整图反馈后回主页；与蓝牙长按关闭的反馈节奏一致。
     alarmClearFeedback = () => {
       window.clearTimeout(F.current);
       window.clearTimeout(alarmCloseTimer.current);
-      Ae(!1);
+      setAlarms((list) => list.map((item) => ({ ...item, enabled: !1 })));
       nn.current = `home`;
       r(`alarm-closed`);
       alarmCloseTimer.current = window.setTimeout(() => {
         r(`home`);
       }, 2e3);
     },
-    Qn = (e) =>
+    // 画面2 数值调节：
+    // · 光标在「铃声」环节时，表冠只调音量（0-100），并弹 2s「设置音量」浮层；
+    // · 其余字段按字段改值（时 ±1 / 分 ±5 / 重复与铃声轮动选项）。
+    Qn = (e, viaWheel = !1) =>
       A === `setting`
-        ? (Ge((t) => {
-            // 灰色不可调态：只有顺时针旋转才把闹钟打开并进入可编辑态；
-            // 逆时针仍保持关闭，且任何参数都不允许改动（记忆末次设置）。
-            if (!t.enabled)
+        ? Ke === `sound` && viaWheel
+          ? (Vt((v) => Math.max(0, Math.min(100, v + e * 5))), alarmVolShow(), !0)
+          : (Ge((t) => {
+              if (Ke === `hour`)
+                return {
+                  ...t,
+                  hour: (t.hour + e + 24) % 24,
+                };
+              if (Ke === `minute`)
+                return {
+                  ...t,
+                  minute: (t.minute + e * 5 + 60) % 60,
+                };
+              if (Ke === `repeat`) {
+                let n = REPEAT_OPTIONS.indexOf(t.repeat);
+                return {
+                  ...t,
+                  repeat: REPEAT_OPTIONS[(n + e + REPEAT_OPTIONS.length) % REPEAT_OPTIONS.length],
+                };
+              }
+              let n = ALARM_SOUNDS.indexOf(t.sound);
               return {
                 ...t,
-                enabled: e > 0,
+                sound: ALARM_SOUNDS[(n + e + ALARM_SOUNDS.length) % ALARM_SOUNDS.length],
               };
-            if (Ke === `toggle`)
-              return {
-                ...t,
-                enabled: e > 0,
-              };
-            if (Ke === `hour`)
-              return {
-                ...t,
-                hour: (t.hour + e + 24) % 24,
-              };
-            if (Ke === `minute`)
-              return {
-                ...t,
-                minute: (t.minute + e * 5 + 60) % 60,
-              };
-            if (Ke === `repeat`) {
-              let n = REPEAT_OPTIONS.indexOf(t.repeat);
-              return {
-                ...t,
-                repeat: REPEAT_OPTIONS[(n + e + REPEAT_OPTIONS.length) % REPEAT_OPTIONS.length],
-              };
-            }
-            let n = ALARM_SOUNDS.indexOf(t.sound);
-            return {
-              ...t,
-              sound: ALARM_SOUNDS[(n + e + ALARM_SOUNDS.length) % ALARM_SOUNDS.length],
-            };
-          }),
-          qnAlarm(),
-          !0)
+            }),
+            qnAlarm(),
+            !0)
         : !1,
+    // 画面2 光标：小时 → 分钟 → 重复 → 铃声，上下循环移动（上=Auracast 键、下=灯光键）
     $n = (direction) => {
-      // 2A：闹钟 off 灰态时方向键完全无反应，顺时针旋转打开后方可移动光标
-      if (A !== `setting` || !We.enabled) return !1;
-      // 「遥控器式就近移动」：位置 1 时 / 2 分 / 3 开关（顶层）、6 重复（中层）、9 铃声（底层）
-      // 上下走层级链：下 顶层→6→9→顶层（同层多项统一落到 6）；上 9→6→3→9（汇聚只回入口项 3）
-      // 左右走同层链：右 1→2→3→1，左 1→3→2→1；6/9 无同层项，方向忽略、光标不动
-      const TABLE = {
-        up: { 1: 9, 2: 9, 3: 9, 6: 3, 9: 6 },
-        down: { 1: 6, 2: 6, 3: 6, 6: 9, 9: 1 },
-        right: { 1: 2, 2: 3, 3: 1 },
-        left: { 1: 3, 2: 1, 3: 2 },
-      };
-      const next = TABLE[direction]?.[ALARM_FIELD_POSITIONS[Ke]];
-      if (next === undefined) return !1;
-      qe(ALARM_FIELDS.find((field) => ALARM_FIELD_POSITIONS[field] === next));
+      if (A !== `setting`) return !1;
+      let step = direction === `up` ? -1 : 1,
+        index = ALARM_FIELDS.indexOf(Ke),
+        next =
+          ALARM_FIELDS[((index < 0 ? 0 : index) + step + ALARM_FIELDS.length) % ALARM_FIELDS.length];
+      qe(next);
       qnAlarm();
       return !0;
+    },
+    // 画面1 光标：3 条闹钟上下循环移动
+    alarmCursorMove = (direction) => {
+      let step = direction === `up` ? -1 : 1;
+      setAlarmCursor((index) => (index + step + alarms.length) % alarms.length);
+      qn(TIMEOUT_CT);
+    },
+    // 画面2「设置音量」浮层：表冠每动一次续 2s，超时自动收起
+    alarmVolShow = () => {
+      setAlarmVolumeShown(!0);
+      window.clearTimeout(alarmVolTimer.current);
+      alarmVolTimer.current = window.setTimeout(() => setAlarmVolumeShown(!1), 2e3);
     },
     $s = (direction) => {
       if (M !== `setting`) return !1;
@@ -2390,21 +2525,31 @@ function App() {
       nr();
       return !0;
     },
+    // 画面2 → 保存并返回画面1：把草稿写回列表光标那条闹钟；保存即视为开启该条。
     er = (force = !1) => {
-      (Me(We.hour),
-        Pe(We.minute),
-        Ie(We.repeat),
-        Re(We.sound),
-        Ae(force || We.enabled),
-        window.clearTimeout(F.current),
-        nn.current === `off` && t(!1),
-        r(nn.current === `off` ? `off` : nn.current));
+      (window.clearTimeout(F.current),
+        window.clearTimeout(alarmVolTimer.current),
+        setAlarmVolumeShown(!1),
+        setAlarms((list) =>
+          list.map((item, index) =>
+            index === alarmCursor
+              ? {
+                  ...We,
+                  enabled: !0,
+                }
+              : item,
+          ),
+        ),
+        Ue(`view`),
+        qn(TIMEOUT_CT));
     },
-    // 闹钟编辑页：短按返回键 = 放弃修改直接退出（不写回已保存值）
+    // 画面2 返回键：放弃本次修改，退回画面1（列表保持原值）
     alarmCancel = () => {
       (window.clearTimeout(F.current),
-        nn.current === `off` && t(!1),
-        r(nn.current === `off` ? `off` : nn.current));
+        window.clearTimeout(alarmVolTimer.current),
+        setAlarmVolumeShown(!1),
+        Ue(`view`),
+        qn(TIMEOUT_CT));
     },
     tr = () => {
       let e = ALARM_FIELDS.indexOf(Ke);
@@ -2831,9 +2976,10 @@ function App() {
                 ? [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t) ||
                   (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST].includes(t))
                 : e === `alarm-view`
-                  ? (t === CONTROLS.EQ_ALARM && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)) ||
+                  ? // 画面1：上=Auracast、下=灯光，点按播放=确认进画面2
+                    (t === CONTROLS.EQ_ALARM && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)) ||
                       (t === CONTROLS.PLAY && n === GESTURES.LONG) ||
-                      (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.PREVIOUS, CONTROLS.NEXT, CONTROLS.LIGHT, CONTROLS.WHITE_NOISE].includes(t))
+                      (n === GESTURES.SHORT && [CONTROLS.PLAY, CONTROLS.LIGHT, CONTROLS.AURACAST, CONTROLS.WHITE_NOISE].includes(t))
                     : e === `alarm-setting`
                       ? (t === CONTROLS.EQ_ALARM && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)) ||
                         (t === CONTROLS.CENTER_SCREEN && [GESTURES.SHORT, GESTURES.DOUBLE, GESTURES.LONG].includes(n)) ||
@@ -2995,7 +3141,8 @@ function App() {
         return;
       }
       if (n === `alarm` && A === `view`) {
-        Xn();
+        // 画面1 旋转表冠：上下移动光标
+        alarmCursorMove(e > 0 ? `down` : `up`);
         return;
       }
       if (n === `alarm` && A === `setting`) {
@@ -3005,7 +3152,7 @@ function App() {
           qnAlarm();
           return;
         }
-        (Qn(t), (I.current -= t * 34));
+        (Qn(t, !0), (I.current -= t * 34));
         return;
       }
       if (n === `white-noise` && M === `setting`) {
@@ -3055,12 +3202,13 @@ function App() {
           return;
         }
         if (n === `alarm` && A === `view`) {
-          Xn();
+          alarmCursorMove(t === `up` ? `up` : `down`);
           return;
         }
-        // 环形菜单「遥控器式就近移动」：方向键仅移动光标，绝不改值
+        // 画面2：上下移动光标，左右调节当前字段数值
         if (n === `alarm` && A === `setting`) {
-          $n(t);
+          if (t === `up` || t === `down`) $n(t);
+          else Qn(t === `left` ? -1 : 1);
           return;
         }
         if (n === `white-noise` && M === `setting`) {
@@ -3126,11 +3274,13 @@ function App() {
           return;
         }
         if (n === `alarm` && A === `view`) {
-          (Ae((e) => !e), qn(TIMEOUT_CT));
+          // 画面1：点按橙色 O = 确认，进入画面2
+          Xn();
           return;
         }
         if (n === `alarm` && A === `setting`) {
-          // 闹钟编辑页：短按播放键禁用，只有长按才一键开启并保存
+          // 画面2：点按橙色 O = 保存并返回画面1
+          er();
           return;
         }
         r(`home`);
@@ -3268,8 +3418,11 @@ function App() {
             ei(a);
             return;
           }
-          // 短按播放键在闹钟 / 白噪音编辑页禁用；只有长按才各自一键启用
-          if (t === CONTROLS.PLAY) return;
+          // 画面2：点按橙色 O（播放键）= 保存并返回画面1
+          if (t === CONTROLS.PLAY) {
+            if (n === `alarm` && A === `setting`) er();
+            return;
+          }
           if (t === CONTROLS.CENTER_SCREEN) return;
         }
         // 编辑页里：Auracast 短按在上方已作「上」，长按/双击在本层屏蔽。
@@ -3391,6 +3544,8 @@ function App() {
             return;
           }
         }
+        // 画面1（闹钟列表）：上/下移动光标（Auracast=上、灯光=下，循环），
+        // 点按橙色 O（播放键）= 确认并进入画面2 编辑当前光标那条。
         if (n === `alarm` && A === `view`) {
           if (t === CONTROLS.PLAY && i === GESTURES.LONG) {
             Jn();
@@ -3401,26 +3556,32 @@ function App() {
             return;
           }
           if (t === CONTROLS.EQ_ALARM && i === GESTURES.DOUBLE) {
-            // 双击直达 AL-2（编辑已开启态）
+            // 双击直达画面2（编辑页）
             Xn(!0);
             return;
           }
           if (t === CONTROLS.EQ_ALARM && i === GESTURES.LONG) {
-            // 闹钟已开启时长按＝清空：显示 2s 关闭反馈后回主页
-            if (ke) {
+            // 长按闹钟键＝清空：关闭全部闹钟，显示 2s 关闭反馈后回主页
+            if (alarms.some((item) => item.enabled)) {
               alarmClearFeedback();
               return;
             }
-            Ae((e) => !e);
             qn(TIMEOUT_CT);
             return;
           }
           if (i !== GESTURES.SHORT) return;
-          if (t === CONTROLS.PLAY) {
-            (Ae((e) => !e), qn(TIMEOUT_CT));
+          if (t === CONTROLS.AURACAST) {
+            alarmCursorMove(`up`);
             return;
           }
-          [CONTROLS.PREVIOUS, CONTROLS.NEXT, CONTROLS.LIGHT].includes(t) && Xn();
+          if (t === CONTROLS.LIGHT) {
+            alarmCursorMove(`down`);
+            return;
+          }
+          if (t === CONTROLS.PLAY) {
+            Xn();
+            return;
+          }
           return;
         }
         if (t === CONTROLS.BLUETOOTH && i === GESTURES.DOUBLE) {
@@ -3634,29 +3795,12 @@ function App() {
             />
           </div>
         );
-      if (n === `alarm`) {
-        let e =
-          A === `setting`
-            ? We
-            : {
-                hour: je,
-                minute: Ne,
-                repeat: Fe,
-                sound: Le,
-              };
-        return (
-          <AlarmScreen
-            enabled={A === `setting` ? We.enabled : ke}
-            hour={e.hour}
-            minute={e.minute}
-            repeat={e.repeat}
-            sound={e.sound}
-            mode={A}
-            selectedField={Ke}
-            theme={u}
-          />
+      if (n === `alarm`)
+        return A === `setting` ? (
+          <AlarmEditScreen value={We} field={Ke} volume={Bt} />
+        ) : (
+          <AlarmListScreen alarms={alarms} cursor={alarmCursor} />
         );
-      }
       if (n === `music`)
         return <MusicScreenSwitcher isPlaying={It} theme={u} trackIndex={trackIndex} progressSec={Rt} />;
       if (n === `white-noise`) {
@@ -3709,6 +3853,33 @@ function App() {
             </svg>,
             <div className="volume-readout">
               {[<span className="volume-value">{Bt}</span>, <span className="volume-label">音量</span>]}
+            </div>,
+          ]}
+        </div>
+      ),
+    // 画面2「铃声预览」环节旋转表冠：与系统音量同一个 0-100 环形浮层，
+    // 只把文字换成「设置音量」，2s 无操作自动收起。
+    alarmVolumeOverlay = () =>
+      !e || n !== `alarm` || A !== `setting` || !alarmVolumeShown ? null : (
+        <div
+          className="volume-overlay"
+          aria-label={`设置音量 ${Bt}`}
+          style={{
+            "--volume-progress": `${Bt * 0.75}`,
+            backgroundImage: `url(${backgroundUrl(`${u}_background`)})`,
+          }}
+        >
+          {[
+            <svg className="volume-ring" viewBox="0 0 480 480" aria-hidden="true">
+              {[
+                <circle className="volume-ring-track" cx="240" cy="240" r="200" pathLength="100" />,
+                Bt > 0 && (
+                  <circle className="volume-ring-progress" cx="240" cy="240" r="200" pathLength="100" />
+                ),
+              ]}
+            </svg>,
+            <div className="volume-readout">
+              {[<span className="volume-value">{Bt}</span>, <span className="volume-label">设置音量</span>]}
             </div>,
           ]}
         </div>
@@ -3806,7 +3977,7 @@ function App() {
             <div className="speaker-screen">
               {
                 <CenterScreenButton disabled={!e || n === `off`}>
-                  {[li(), ui(), di()]}
+                  {[li(), ui(), di(), alarmVolumeOverlay()]}
                 </CenterScreenButton>
               }
             </div>,
