@@ -2150,7 +2150,10 @@ function App() {
       // 未连接音源不可确认；若当前光标落在失效项，退回第一个已连接音源。
       let target = availableSources.includes(source) ? source : availableSources[0];
       if (!target) return;
-      (window.clearTimeout(tn.current), h(target), ee(target === `aux`), v(target));
+      // 确认音源只切换「当前音源」（主页图标置顶为该项），
+      // 不改写任何音源的连接状态：AUX 始终保留原来的已连接标记，
+      // 再次双击进 BL-5 时 AUX 仍显示「已连接」且可选。
+      (window.clearTimeout(tn.current), h(target), v(target));
       let back = en.current;
       r(back && back !== `off` ? back : `home`);
     },
