@@ -1178,8 +1178,21 @@ button {
   display: flex;
   position: relative;
 }
+/* 灰色胶囊＝焦点光标本体：不再常驻小时行，而是随上下轮动移到分钟/重复/铃声 */
 .alarm-wheel.is-hour {
-  background: #2c2c2c;
+  background: transparent;
+}
+.alarm-wheel.is-focus {
+  background: rgba(255, 255, 255, 0.16);
+}
+/* 光标离开时/分区域后：两侧灰值收起，只留并高亮「最后设置好的时间」 */
+.alarm-time-block.is-away .alarm-wheel-num.is-prev,
+.alarm-time-block.is-away .alarm-wheel-num.is-next,
+.alarm-time-block.is-away .alarm-wheel-arrow {
+  display: none;
+}
+.alarm-time-block.is-away .alarm-wheel .alarm-wheel-num.is-cur {
+  color: #fff;
 }
 .alarm-wheel.is-minute {
   margin-top: 8px;
@@ -1201,27 +1214,41 @@ button {
 }
 .alarm-wheel-num.is-cur {
   border-radius: 8px;
+  justify-content: flex-end;
   align-items: flex-start;
+  box-sizing: border-box;
+  width: 68px;
+  min-width: 0;
   gap: 2px;
   padding: 0 4px;
-  font-size: 32px;
+  /* 时、分数字同字号，且聚焦也不放大，避免整行左右跳 */
+  font-size: 30px;
   color: #6a6a6a;
   display: inline-flex;
+}
+/* 数字列右对齐：不同字号下右边缘也始终对齐同一竖线 */
+.alarm-wheel-digits {
+  text-align: right;
+  min-width: 0;
 }
 .alarm-wheel.is-focus .alarm-wheel-num.is-cur {
   color: #fff;
 }
 .alarm-wheel.is-minute .alarm-wheel-num.is-cur {
-  font-size: 24px;
+  font-size: 30px;
   color: #6a6a6a;
 }
 .alarm-wheel.is-minute.is-focus .alarm-wheel-num.is-cur {
-  font-size: 28px;
+  font-size: 30px;
   color: #fff;
 }
 .alarm-wheel em {
   letter-spacing: 0;
   font-style: normal;
+  flex: none;
+  /* 单位固定列宽 + 右对齐：时/分 的右边缘也落在同一竖线 */
+  width: 12px;
+  text-align: right;
   font-size: 11px;
   line-height: 1;
   position: static;
@@ -1252,14 +1279,19 @@ button {
 }
 .alarm-card-row {
   color: #b3b3b3;
+  border-radius: 12px;
   justify-content: space-between;
   align-items: center;
   height: 34px;
+  margin: 0 -12px;
+  padding: 0 12px;
   font-size: 15px;
   display: flex;
 }
+/* 焦点叠在卡片原底色之上（overlay），不是替换底色 */
 .alarm-card-row.is-focus {
   color: #fff;
+  background: rgba(255, 255, 255, 0.14);
 }
 .alarm-card-value {
   align-items: center;
@@ -1278,6 +1310,38 @@ button {
   background: #3d3d3d;
   height: 1px;
   margin: 1px 0;
+}
+/* 铃声＝铃声行 + 音量条一个整体区域；焦点落上去时整块叠加高亮 */
+.alarm-sound-block {
+  border-radius: 12px;
+  margin: 0 -12px;
+  padding: 0 12px 4px;
+}
+.alarm-sound-block.is-focus {
+  background: rgba(255, 255, 255, 0.14);
+}
+.alarm-sound-block .alarm-card-row {
+  margin: 0;
+  padding: 0;
+}
+.alarm-sound-block .alarm-card-row.is-focus {
+  background: transparent;
+}
+/* 铃声＝铃声行 + 音量条一个整体区域；焦点落上去时整块叠加高亮 */
+.alarm-sound-block {
+  border-radius: 12px;
+  margin: 0 -12px;
+  padding: 0 12px 4px;
+}
+.alarm-sound-block.is-focus {
+  background: rgba(255, 255, 255, 0.14);
+}
+.alarm-sound-block .alarm-card-row {
+  margin: 0;
+  padding: 0;
+}
+.alarm-sound-block .alarm-card-row.is-focus {
+  background: transparent;
 }
 .alarm-volume {
   align-items: center;
@@ -2104,6 +2168,16 @@ button {
 .home-device-status .home-auracast-status-icon {
   width: 20px;
   height: 20px;
+}
+/* 已设置闹钟小图标（HM-1-S1）：只在有开启的闹钟时出现在状态栏最左 */
+.home-device-status .home-alarm-icon {
+  width: 24px;
+  height: 24px;
+}
+/* 已设置闹钟小图标（HM-1-S1）：只在有开启的闹钟时出现在状态栏最左 */
+.home-device-status .home-alarm-icon {
+  width: 24px;
+  height: 24px;
 }
 /* 音源小标（AUX / USB）：按 HM-1-A 只显示纯文字，不加外框 */
 .home-source-badge {
