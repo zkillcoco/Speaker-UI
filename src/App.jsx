@@ -3400,6 +3400,44 @@ function App() {
           gesture: i,
         }))
       ) {
+        // 【置顶规则】白噪音 / 闹钟 / 蓝牙三键全局独立，后进入的菜单优先。
+        // 统一放在所有页面分支之前：三键的任何手势都按自身功能执行，
+        // 不会被所在页面的「上/下/左/右」或「非点按直接 return」提前吞掉。
+        // 例外仍保持原有语义：开机动画与 2s「已关闭」整图页在 Rr() 处已全锁；
+        // 白噪音播放时长按闹钟键＝停止播放（页面既有语义）。
+        if (
+          [CONTROLS.BLUETOOTH, CONTROLS.EQ_ALARM, CONTROLS.WHITE_NOISE].includes(t)
+        ) {
+          if (t === CONTROLS.BLUETOOTH) {
+            if (i === GESTURES.SHORT) zn();
+            else if (i === GESTURES.DOUBLE) Wn();
+            else if (i === GESTURES.LONG) Bn();
+            return;
+          }
+          if (i === GESTURES.SHORT) {
+            // 已在白噪音编辑页 → 点按切回闹钟编辑（沿用当前开关态）；
+            // 其余任何页面（含闹钟画面1/画面2、蓝牙页、播歌页）→ 进白噪音编辑。
+            if (n === `white-noise` && M === `setting`) Xn(!1);
+            else rr();
+            return;
+          }
+          if (i === GESTURES.DOUBLE) {
+            // 双击闹钟键：任何页面一律进画面1 闹钟列表
+            Yn();
+            return;
+          }
+          if (i === GESTURES.LONG) {
+            if (n === `white-noise` && M === `play`) {
+              dr();
+              return;
+            }
+            // 长按闹钟键＝清空全部闹钟（已开启时给 2s 反馈）
+            if (alarms.some((item) => item.enabled)) alarmClearFeedback();
+            else qn(TIMEOUT_CT);
+            return;
+          }
+          return;
+        }
         // 返回键两手势（互换后位于右侧竖排下键，手势定义不变；双击已取消）
         // · 长按：手动进屏保（任意键回「进屏保前那一页」）
         // · 点按：不保存直接退出、逐级返回上一级；播歌态下「主页」有两屏，
@@ -3481,22 +3519,6 @@ function App() {
         // 编辑页里：Auracast 短按在上方已作「上」，长按/双击在本层屏蔽。
         if ((n === `alarm` && A === `setting`) || (n === `white-noise` && M === `setting`)) {
           if (t === CONTROLS.AURACAST) return;
-        }
-        // 白噪音 / 闹钟键：全局独立入口，后进入的菜单优先。
-        // 已身处其中一个编辑页时，再点按 / 双击即切到另一个编辑（后按后优先）。
-        if (t === CONTROLS.EQ_ALARM || t === CONTROLS.WHITE_NOISE) {
-          if (
-            (n === `white-noise` && M === `setting` && (i === GESTURES.SHORT || i === GESTURES.DOUBLE)) ||
-            (n === `alarm` && A === `setting` && (i === GESTURES.SHORT || i === GESTURES.DOUBLE))
-          ) {
-            // 双击闹钟键一律回到画面1 列表；点按则在闹钟/白噪音编辑之间切换
-            if (i === GESTURES.DOUBLE && t === CONTROLS.EQ_ALARM) {
-              Yn();
-              return;
-            }
-            (n === `white-noise` ? Xn(!1) : rr());
-            return;
-          }
         }
         // Rx-2 组选择：上方 Auracast = 上、下方灯光 = 下（短按）、播放 = 确认；
         // 上一首/下一首禁用；Auracast 长按保留「退出音响组」逃生口，双击屏蔽。
@@ -3610,25 +3632,6 @@ function App() {
             Jn();
             return;
           }
-          if (t === CONTROLS.EQ_ALARM && i === GESTURES.SHORT) {
-            // 点按闹钟键＝切到白噪音编辑（同一颗 🔔/🎚 键，双击才是闹钟）
-            rr();
-            return;
-          }
-          if (t === CONTROLS.EQ_ALARM && i === GESTURES.DOUBLE) {
-            // 双击＝先回画面1 列表（进编辑页只用播放键）
-            Yn();
-            return;
-          }
-          if (t === CONTROLS.EQ_ALARM && i === GESTURES.LONG) {
-            // 长按闹钟键＝清空：关闭全部闹钟，显示 2s 关闭反馈后回主页
-            if (alarms.some((item) => item.enabled)) {
-              alarmClearFeedback();
-              return;
-            }
-            qn(TIMEOUT_CT);
-            return;
-          }
           if (i !== GESTURES.SHORT) return;
           if (t === CONTROLS.PREVIOUS) {
             // 左＝关闭光标这条
@@ -3652,37 +3655,6 @@ function App() {
             Xn();
             return;
           }
-          return;
-        }
-        if (t === CONTROLS.BLUETOOTH && i === GESTURES.DOUBLE) {
-          Wn();
-          return;
-        }
-        if (t === CONTROLS.BLUETOOTH && i === GESTURES.SHORT) {
-          zn();
-          return;
-        }
-        if (t === CONTROLS.BLUETOOTH && i === GESTURES.LONG) {
-          Bn();
-          return;
-        }
-        if (t === CONTROLS.EQ_ALARM && i === GESTURES.SHORT) {
-          // 点按 🔔/🎚 键＝白噪音（EQ）编辑页；双击才是闹钟
-          rr();
-          return;
-        }
-        if (t === CONTROLS.EQ_ALARM && i === GESTURES.DOUBLE) {
-          // 双击＝进入画面1 列表（不再直达画面2；进编辑页用播放键）
-          Yn();
-          return;
-        }
-        if (t === CONTROLS.EQ_ALARM && i === GESTURES.LONG) {
-          // 主页长按闹钟＝清空：已有闹钟开启时全部关闭，显示 2s「闹钟已关闭」反馈后回主页
-          if (alarms.some((item) => item.enabled)) {
-            alarmClearFeedback();
-            return;
-          }
-          qn(TIMEOUT_CT);
           return;
         }
         // 返回键三种手势已在上方统一分发；此处保留设置类页面的方向键分支（下方 ri() 判断）
