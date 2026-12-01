@@ -2133,39 +2133,50 @@ button {
   position: relative;
   overflow: hidden;
 }
-/* 星空屏保指针：沿用最初版本 music-clock 的时钟指针与秒针动画。
-   时/分针定格模拟时间 10:30；秒针每秒跳一格，60s 一圈。 */
-.watch-clock-svg {
+/* 星空屏保指针：直接使用用户按层打包的原始指针素材，样式与中心点完全不改动。
+   底图 960×960 按 480×480 显示，指针素材同比例缩到 1/2；
+   四层指针的转轴对齐同一中心 (240,240)，中心盖固定在最上层；
+   只让秒针绕该中心每秒跳一格，60s 一圈。 */
+.watch-hands {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 2;
   pointer-events: none;
 }
-.watch-clock-svg .clock-hand {
-  stroke-linecap: round;
+.watch-hand {
+  position: absolute;
+  display: block;
+  image-rendering: auto;
 }
-.watch-clock-svg .clock-hand.hour,
-.watch-clock-svg .clock-hand.minute {
-  stroke: #fff;
-  stroke-width: 8px;
-  filter: drop-shadow(0 1px 2px #000a);
+.watch-hour-hand {
+  width: 76px;
+  height: 28px;
+  left: 240px;
+  top: 216px;
+  z-index: 2;
 }
-.watch-clock-svg .clock-hand.second {
-  stroke: #ff8c1a;
-  stroke-width: 4px;
-  transform-box: view-box;
-  transform-origin: 50% 50%;
+.watch-minute-hand {
+  width: 80.5px;
+  height: 63px;
+  left: 162.5px;
+  top: 236px;
+  z-index: 2;
+}
+.watch-second-hand {
+  width: 18.5px;
+  height: 79.5px;
+  left: 239.5px;
+  top: 162px;
+  z-index: 3;
+  transform-origin: 0.5px 78px;
   animation: 60s steps(60, end) infinite clockSecondSweep;
 }
-.watch-clock-svg .clock-pin-fill {
-  fill: #000;
-}
-.watch-clock-svg .clock-pin {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.4px;
+.watch-center-cap {
+  width: 12.5px;
+  height: 12.5px;
+  left: 233.75px;
+  top: 233.75px;
+  z-index: 4;
 }
 @keyframes clockSecondSweep {
   0% {

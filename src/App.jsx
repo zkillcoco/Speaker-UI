@@ -3352,15 +3352,14 @@ function App() {
       // 播歌严格依赖蓝牙已连接且本次开机已解锁；AUX 默认连接不单独放行。
       if (n === `home` && !canEnterLyrics()) return;
       if (n === `home`) {
-        // HM-1-S2（主页播歌态）按播放键：回落 HM-2 歌词页，保持歌曲进度、不归零。
-        // 用「播歌会话」判定：即便此前在歌词页暂停（It=false），回落也只是恢复播放，不重置进度。
+        // HM-1-S2（主页播歌态）按播放键：直接暂停 / 恢复，保持歌曲进度、不归零，
+        // 也不再用这三个播歌键唤醒到 HM-2 歌词页。
         if (musicActive) {
-          Lt(!0);
-          r(`music`);
+          Lt((v) => !v);
           return;
         }
-        // 未播歌：从头开播并进入 HM-2
-        (zt(0), Lt(!0), setMusicActive(!0), r(`music`));
+        // 未播歌：从头开播，仍停留在基础页
+        (zt(0), Lt(!0), setMusicActive(!0));
         return;
       }
       if (n === `music`) {
@@ -3545,8 +3544,8 @@ function App() {
             return;
           }
         }
-        // 切歌：music 页直接切；HM-1-S2（home 播歌态）先唤醒回 HM-2 再切。
-        // 两首都从 0 开始播、进度归零，并带一次简易淡入效果。
+        // 切歌：music 页直接切；HM-1-S2（home 播歌态）也直接切，播歌栏同步变化，
+        // 不再唤醒回 HM-2 歌词页。两首都从 0 开始播、进度归零，并带一次简易淡入效果。
         // Rx-2 选组页的上一首/下一首是「游标选子项」，不能当切歌处理，交给下方 ri() 分派。
         if (
           i === GESTURES.SHORT &&
@@ -3560,8 +3559,9 @@ function App() {
             switchTrack(t === CONTROLS.PREVIOUS ? -1 : 1);
             return;
           }
-          if (n === `home` && It) {
-            (zt(0), r(`music`), switchTrack(t === CONTROLS.PREVIOUS ? -1 : 1));
+          if (n === `home`) {
+            if (musicActive) switchTrack(t === CONTROLS.PREVIOUS ? -1 : 1);
+            else (zt(0), Lt(!0), setMusicActive(!0));
             return;
           }
         }
@@ -3843,16 +3843,34 @@ function App() {
               alt=""
               aria-hidden="true"
             />
-            {/* 星空屏保指针：时/分针定格在模拟时间 10:30，秒针按最初版本每秒一格走动 */}
-            <svg className="watch-clock-svg" viewBox="0 0 480 480" aria-label="模拟时钟 10:30">
-              {[
-                <line className="clock-hand hour" x1="240" y1="240" x2="162" y2="162" />,
-                <line className="clock-hand minute" x1="240" y1="240" x2="240" y2="395" />,
-                <line className="clock-hand second" x1="240" y1="284" x2="240" y2="110" />,
-                <circle className="clock-pin-fill" cx="240" cy="240" r="9" />,
-                <circle className="clock-pin" cx="240" cy="240" r="9" />,
-              ]}
-            </svg>
+            {/* 星空屏保指针：直接使用用户按层打包的原始指针素材，样式与中心点均不改动；
+                只有秒针绕同一中心每秒跳一格，60s 一圈。 */}
+            <div className="watch-hands" aria-label="模拟时钟指针">
+              <img
+                className="watch-hand watch-hour-hand"
+                src={backgroundUrl(`clock-hour`)}
+                alt=""
+                aria-hidden="true"
+              />
+              <img
+                className="watch-hand watch-minute-hand"
+                src={backgroundUrl(`clock-minute`)}
+                alt=""
+                aria-hidden="true"
+              />
+              <img
+                className="watch-hand watch-second-hand"
+                src={backgroundUrl(`clock-second`)}
+                alt=""
+                aria-hidden="true"
+              />
+              <img
+                className="watch-hand watch-center-cap"
+                src={backgroundUrl(`clock-center`)}
+                alt=""
+                aria-hidden="true"
+              />
+            </div>
           </div>
         );
       if (n === `alarm`)
