@@ -155,6 +155,7 @@ var ICONS_BASE = `${ASSET_BASE}icons/`,
   backgroundUrl = (e) => EMBEDDED_BACKGROUNDS[e] ?? `${BACKGROUND_BASE}${e}.png`,
   PRELOAD_IMAGES = [
     backgroundUrl(`b_background`),
+    backgroundUrl(`b_home-watch-clean`),
     backgroundUrl(`b_alarm-setting`),
     backgroundUrl(`b_music-lyrics`),
     backgroundUrl(`b_tone-overlay`),
@@ -1165,8 +1166,15 @@ doubt about it`,
     },
     {
       id: `dukou`,
-      title: `渡口`,
-      lyrics: [`让我与你握别`, `再轻轻抽出我的手`, `知道思念从此生根`],
+      title: `蔡琴·渡口（The Ferry）`,
+      lyrics: [
+        `让我与你握别`,
+        `再轻轻抽出我的手`,
+        `直到思念从此生根`,
+        `华年从此停顿`,
+        `热泪在心中汇成河流`,
+        `热泪在心中汇成河流`,
+      ],
     },
   ];
 function formatClockTime(e) {
@@ -3821,20 +3829,30 @@ function App() {
           <div
             className="home-watch-background-screen"
             style={{
-              backgroundImage: backgroundUrl(`${u}_home-watch`),
+              backgroundImage: backgroundUrl(`${u}_home-watch-clean`),
               backgroundSize: `cover`,
               backgroundPosition: `center`,
               backgroundRepeat: `no-repeat`,
-              "--home-watch-background": `url(${backgroundUrl(`${u}_home-watch`)})`,
+              "--home-watch-background": `url(${backgroundUrl(`${u}_home-watch-clean`)})`,
             }}
             aria-label="屏保表盘"
           >
             <img
               className="screen-background-layer watch-background-layer"
-              src={backgroundUrl(`${u}_home-watch`)}
+              src={backgroundUrl(`${u}_home-watch-clean`)}
               alt=""
               aria-hidden="true"
             />
+            {/* 星空屏保指针：时/分针定格在模拟时间 10:30，秒针按最初版本每秒一格走动 */}
+            <svg className="watch-clock-svg" viewBox="0 0 480 480" aria-label="模拟时钟 10:30">
+              {[
+                <line className="clock-hand hour" x1="240" y1="240" x2="162" y2="162" />,
+                <line className="clock-hand minute" x1="240" y1="240" x2="240" y2="395" />,
+                <line className="clock-hand second" x1="240" y1="284" x2="240" y2="110" />,
+                <circle className="clock-pin-fill" cx="240" cy="240" r="9" />,
+                <circle className="clock-pin" cx="240" cy="240" r="9" />,
+              ]}
+            </svg>
           </div>
         );
       if (n === `alarm`)
